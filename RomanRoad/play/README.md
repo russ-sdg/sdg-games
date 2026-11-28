@@ -2,6 +2,7 @@
 
 `index.html` is a free game against 1 to 3 computer players (the box says 2 to 4). Everyone plays at once, in real time. Linked from the product page, the games list and the home page.
 
+- `js/share.js` the shareable result picture (a canvas PNG of the gospel as you told it, plus everyone's scores), offered when a game ends: Share, Download, or copy text with the link. The match tallies the words reached and verses finished (`S.tally`).
 - `js/verses.js` the four verses (the words printed on each card, in order) with their colours, and the four decks (Matthew, Mark, Luke, John).
 - `js/engine.js` the rules as plain functions on JSON state (seeded deal). `js/ai.js` the computer players (relaxed / steady / quick). `js/voice.js` reading words aloud with the browser's speech. `js/app.js` the page.
 - Pictures: `python3 RomanRoad/tools/build-play-assets.py` makes `assets/rr-web/play/` (the readable top half of each card face, and the four deck backs).
@@ -20,4 +21,4 @@ Every card played to the middle shows its words on the Road in its verse's colou
 - Computer players make one move every few seconds (relaxed ~5s, steady ~3s, quick ~2s); steady and quick also overlook nothing, relaxed misses plays. Progress is saved between hands.
 
 ## Not done yet
-Drag and drop; a shareable result picture; "Building Roman Roads", the turn-taking variation.
+Drag and drop; "Building Roman Roads", the turn-taking variation.

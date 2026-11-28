@@ -4,6 +4,7 @@ import * as E from './engine.js';
 import * as AI from './ai.js';
 import { SUITS, DECKS, faceSrc, backSrc } from './verses.js';
 import { createVoice } from './voice.js';
+import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js';
 
 const KEY = 'sdg-rr-play-1', PREFS = 'sdg-rr-prefs-1';
 const $ = (id) => document.getElementById(id);
@@ -71,12 +72,12 @@ function resumeMatch(saved) {
   if (!saved || !saved.match) return;
   const m = saved.match;
   S = E.newMatch({ seed: m.seed, players: m.players, goal: m.cfg.goal, amen: m.cfg.amen });
-  S.scores = m.scores.slice(); S.hand = m.hand;
+  S.scores = m.scores.slice(); S.hand = m.hand; if (m.tally) S.tally = m.tally;
   beginHand(true);
 }
 function saveMatch() {
   if (!S || S.over) { store.del(KEY); return; }
-  store.set(KEY, { match: { seed: S.seed, cfg: S.cfg, players: S.players, scores: S.scores, hand: S.hand } });
+  store.set(KEY, { match: { seed: S.seed, cfg: S.cfg, players: S.players, scores: S.scores, hand: S.hand, tally: S.tally } });
 }
 const later = (fn, ms) => { const t = setTimeout(fn, ms / SPEED); timers.push(t); };
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -339,6 +340,7 @@ function showResult() {
     <p class="small text-muted mt-2 mb-1">Each card played scores 1; each card left in your Store costs 2 (a hand never scores below 0).${S.cfg.amen ? ' The Amen bonus is +10.' : ''}</p>
     <h3 class="h6 mt-3 mb-0">The gospel you told this hand</h3><ul class="rr-told">${told}</ul>`;
   $('result-next').hidden = over; $('result-menu').textContent = over ? 'Play again' : 'Quit';
+  if (over) { $('result-body').insertAdjacentHTML('beforeend', '<div id="share-slot"></div>'); mountShare($('share-slot'), structuredClone(S)); }
   const dlg = $('result');
   if (!dlg.open) dlg.showModal();
 }
@@ -352,3 +354,24 @@ $('result').addEventListener('close', () => {
 voice.mode = voice.supported ? prefs.voice : 'off';
 buildSetup();
 if (params.has('debug')) window.rr = { S: () => S, E, AI, ME, step: () => tick(), prefs };
+
+// Share the result as a picture: the share sheet where the browser offers it, plus a download and copyable text (which has the link).
+function mountShare(root, snap) {
+  root.innerHTML = `<h3 class="h6 mt-3">Share your result</h3><div class="d-flex flex-wrap gap-2 my-2"><button type="button" class="btn btn-primary btn-sm" id="share-native" hidden>Share\u2026</button>
+    <button type="button" class="btn btn-primary btn-sm" id="share-dl" disabled>Download image</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="share-copy">Copy text and link</button></div>
+    <img id="share-img" class="img-fluid rounded border" alt="Your Roman Road result" hidden />
+    <p class="small text-muted mb-0" id="share-msg" aria-live="polite">Drawing your result picture\u2026</p>`;
+  const im = root.querySelector('img'), msg = root.querySelector('#share-msg'), dl = root.querySelector('#share-dl'), nat = root.querySelector('#share-native');
+  root.querySelector('#share-copy').onclick = async () => { try { await navigator.clipboard.writeText(shareMessage(snap)); msg.textContent = 'Copied. Paste it anywhere.'; } catch (e) { msg.textContent = shareMessage(snap); } };
+  (async () => {
+    try {
+      const blob = await canvasToBlob(drawShareImage(document.createElement('canvas'), snap)), url = URL.createObjectURL(blob);
+      const file = new File([blob], 'roman-road-result.png', { type: 'image/png' });
+      im.src = url; im.hidden = false; dl.disabled = false; msg.textContent = '';
+      dl.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = 'roman-road-result.png'; a.click(); };
+      nat.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+      nat.onclick = async () => { try { await navigator.share(nativeShareData(file, snap)); } catch (e) { /* cancelled */ } };
+    } catch (e) { msg.textContent = 'Could not draw the picture; use Copy text and link.'; }
+  })();
+}

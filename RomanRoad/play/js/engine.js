@@ -20,7 +20,7 @@ export const fullDeck = () => SUITS.flatMap((_, s) => Array.from({ length: TOP }
 // ---- a match ---------------------------------------------------------------------------------------------------------------------
 // players: [{ name, deck, bot, level }]. cfg: goal (points to win), amen (bonus for calling Amen), neg (allow a negative hand).
 export function newMatch({ seed = 1, players, goal = 40, amen = false, neg = false }) {
-  const S = { v: 1, seed: seed >>> 0, cfg: { goal, amen, neg }, players: players.map((p) => ({ ...p })), scores: players.map(() => 0), hand: 0, H: null, over: false, winners: [] };
+  const S = { v: 1, seed: seed >>> 0, cfg: { goal, amen, neg }, players: players.map((p) => ({ ...p })), scores: players.map(() => 0), tally: { reach: SUITS.map(() => 0), completed: SUITS.map(() => 0) }, hand: 0, H: null, over: false, winners: [] };
   dealHand(S);
   return S;
 }
@@ -197,6 +197,7 @@ export function endHand(S, caller) {
     S.scores[p] += pts;
     return { p, played: q.played, left, raw, bonus, pts, total: S.scores[p] };
   });
+  SUITS.forEach((_, i) => { S.tally.reach[i] = Math.max(S.tally.reach[i], H.told[i]); S.tally.completed[i] += H.completed[i]; });
   H.result = { caller, rows, deadlock: caller < 0 };
   const best = Math.max(...S.scores), leaders = S.scores.map((s, p) => (s === best ? p : -1)).filter((p) => p >= 0);
   if (best >= goal && leaders.length === 1) { S.over = true; S.winners = leaders; }
