@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="Play Roman Road online, free: race to play your cards in a Nerts-style game against 1 to 3 computer players, and watch the gospel appear, word by word, in four verses from Romans." />
+    <title>Play Roman Road Online - SDG Games</title>
+    <link rel="canonical" href="https://sdggames.fun/RomanRoad/play/" />
+    <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico" />
+    <link href="../../css/styles.css" rel="stylesheet" />
+    <link href="play.css?v=20261128" rel="stylesheet" />
+</head>
+<body class="sb-nav-fixed">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark" id="main-nav"></nav>
+
+    <main class="rr container-fluid px-2 px-md-3 pb-5">
+        <div class="rr-title d-flex flex-wrap align-items-center gap-2 gap-md-3 py-2 py-md-3">
+            <a href="../index.html" class="rr-name">Roman Road</a>
+            <span class="badge text-bg-secondary">Play online</span>
+            <a class="ms-auto small" href="../index.html">About the game</a>
+        </div>
+
+        <!-- ================= SETUP ================= -->
+        <section id="setup" aria-labelledby="setup-title">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm"><div class="card-body">
+                        <h1 class="h3" id="setup-title">New game</h1>
+                        <div id="resume" class="alert alert-info d-flex flex-wrap align-items-center gap-2" hidden>
+                            <span id="resume-text">You have a game in progress.</span>
+                            <button type="button" class="btn btn-sm btn-primary" id="resume-btn">Resume</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="discard-btn">Discard it</button>
+                        </div>
+
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-6 fw-semibold">Your deck</legend>
+                            <div class="rr-decks" id="deck-pick" role="radiogroup" aria-label="Your deck"></div>
+                        </fieldset>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6"><label class="form-label" for="bot-count">Computer players</label>
+                                <select class="form-select" id="bot-count"><option value="1">1 opponent</option><option value="2" selected>2 opponents</option><option value="3">3 opponents</option></select></div>
+                            <div class="col-sm-6"><label class="form-label" for="bot-pace">How quickly do they play?</label>
+                                <select class="form-select" id="bot-pace"><option value="casual">Relaxed</option><option value="steady" selected>Steady</option><option value="sharp">Quick</option></select></div>
+                            <div class="col-sm-6"><label class="form-label" for="goal">Play to</label>
+                                <select class="form-select" id="goal"><option value="40" selected>40 points (the box game)</option><option value="20">20 points (a shorter game)</option></select></div>
+                            <div class="col-sm-6"><label class="form-label" for="voice-mode">Hear the words read aloud</label>
+                                <select class="form-select" id="voice-mode"><option value="mine" selected>The words I play</option><option value="all">Every word played</option><option value="off">Off</option></select></div>
+                        </div>
+                        <div class="form-check"><input class="form-check-input" type="checkbox" id="hints" checked /><label class="form-check-label" for="hints">Show me which cards can be played <span class="text-muted">(they glow gold)</span></label></div>
+                        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="amen" /><label class="form-check-label" for="amen">Amen bonus <span class="text-muted">(+10 points for calling &ldquo;Amen&rdquo; first)</span></label></div>
+                        <button type="button" class="btn btn-primary btn-lg" id="start-btn">Start the game</button>
+                        <p class="small text-muted mt-3 mb-0">The box game is for 2 to 4 people playing at the same time. Online you play against up to three computer players, who play at their own pace while you play at yours.</p>
+                    </div></div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow-sm"><div class="card-body small">
+                        <h2 class="h6">How it works</h2>
+                        <p>Everyone plays at once. Be the first to play all ten cards from your <b>Store</b>, and the hand ends with an &ldquo;Amen&rdquo;. You score 1 point for every card you play to the middle, and lose 2 for every card still in your Store.</p>
+                        <ul class="rr-steps">
+                            <li><b>Tap a card to play it.</b> A <b>1</b> starts a verse in the middle; a <b>2</b> goes on the 1, and so on up to 8, in the same verse. The words appear as you play them: that is you reading the gospel aloud.</li>
+                            <li><b>Work piles</b> build the other way, <b>down from 8</b>, each card one lower and in a <i>different</i> verse. Tap a card, then tap the pile to move it there. A stack moves together.</li>
+                            <li><b>Search:</b> when you are stuck, tap your deck to turn over three cards at a time. Tap the top one to play it.</li>
+                            <li>The first to reach the goal wins.</li>
+                        </ul>
+                        <p class="mb-0"><a href="../index.html#play">Read the full rules</a> &middot; <a href="../scorepad.html">Playing with the real cards? Use the scorepad.</a></p>
+                    </div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= GAME ================= -->
+        <section id="game" hidden aria-label="Game">
+            <div class="rr-bar" id="bar"></div>
+            <div class="rr-table">
+                <div class="rr-road" id="road" aria-label="The Roman Road: the four verses as they are played">
+                    <div class="rr-stream" id="stream" aria-hidden="true"></div>
+                    <ol class="rr-verses" id="verses"></ol>
+                    <div class="rr-pop" id="pop" aria-live="polite"></div>
+                </div>
+                <div class="rr-found" id="found" aria-label="The middle: verses being built from 1 to 8"></div>
+                <div class="rr-veil" id="veil" hidden><div class="rr-veil-in" id="veil-in"></div></div>
+            </div>
+            <div class="rr-me" id="me" aria-label="Your cards"></div>
+            <p class="rr-msg" id="msg" role="status" aria-live="polite"></p>
+        </section>
+    </main>
+
+    <dialog id="result" class="rr-dialog" aria-labelledby="result-title">
+        <form method="dialog">
+            <h2 class="h5" id="result-title"></h2>
+            <div id="result-body"></div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button value="next" class="btn btn-primary" id="result-next">Next hand</button>
+                <button value="menu" class="btn btn-outline-secondary" id="result-menu">New game</button>
+            </div>
+        </form>
+    </dialog>
+
+    <footer class="py-5 bg-dark">
+        <div class="container px-4 px-lg-5"><p class="m-0 text-center text-white">Copyright &copy; <span class="current-year">2026</span> SDG Strategy, LLC | To God be the glory</p></div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <script src="../../js/scripts.js"></script>
+    <script type="module" src="js/app.js?v=20261128"></script>
+<!-- Default Statcounter code for SDG Games
+https://sdggames.fun -->
+<script type="text/javascript">
+var sc_project=13364187;
+var sc_invisible=1;
+var sc_security="487bfc6e";
+</script>
+<script type="text/javascript"
+src="https://www.statcounter.com/counter/counter.js"
+async></script>
+<noscript><div class="statcounter"><a title="Web Analytics
+Made Easy - Statcounter" href="https://statcounter.com/"
+target="_blank"><img class="statcounter" width="1" height="1"
+src="https://c.statcounter.com/13364187/0/487bfc6e/1/"
+alt="Web Analytics Made Easy - Statcounter"
+referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
+<!-- End of Statcounter Code -->
+</body>
+</html>

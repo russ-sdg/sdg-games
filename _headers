@@ -72,6 +72,9 @@
 /pk/play/*
   Cache-Control: no-cache
 
+/RomanRoad/play/*
+  Cache-Control: no-cache
+
 /3x3/play/*
   Cache-Control: no-cache
 
