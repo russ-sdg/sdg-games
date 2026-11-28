@@ -49,6 +49,7 @@ function buildSetup() {
 function readPrefs(full = true) {
   if (full) prefs = Object.assign(prefs, { bots: Number($('bot-count').value), pace: $('bot-pace').value, goal: Number($('goal').value), amen: $('amen').checked });
   prefs.voice = $('voice-mode').value; prefs.hints = $('hints').checked;
+  voice.mode = voice.supported ? prefs.voice : 'off';
   store.set(PREFS, prefs);
 }
 function showPane(which) {
@@ -306,6 +307,10 @@ $('me').addEventListener('click', (e) => {
     const r = E.playFoundation(S, ME, src);
     if (afterMine(r)) { say(''); return; }
   }
+  if (src.z === 'store') {                      // no room in the middle: an empty Work pile takes it at once
+    const empty = S.H.p[ME].work.findIndex((w) => !w.length);
+    if (empty >= 0 && afterMine(E.moveWork(S, ME, src, empty))) { say(''); return; }
+  }
   sel = src; renderMe();
   const c = E.srcCards(S.H, ME, sel)[0];
   const fits = [0, 1, 2].some((i) => !(sel.z === 'work' && sel.i === i) && E.workFits(S.H, ME, c, i));
@@ -339,15 +344,22 @@ function showResult() {
   $('result-body').innerHTML = `<table class="rr-score"><thead><tr><th></th><th>Cards played</th><th>Store left</th><th>Hand</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="small text-muted mt-2 mb-1">Each card played scores 1; each card left in your Store costs 2 (a hand never scores below 0).${S.cfg.amen ? ' The Amen bonus is +10.' : ''}</p>
     <h3 class="h6 mt-3 mb-0">The gospel you told this hand</h3><ul class="rr-told">${told}</ul>`;
-  $('result-next').hidden = over; $('result-menu').textContent = over ? 'Play again' : 'Quit';
+  $('result-next').hidden = over; $('result-close').hidden = !over; $('result-x').hidden = !over; $('result-menu').textContent = over ? 'Play again' : 'Quit';
   if (over) { $('result-body').insertAdjacentHTML('beforeend', '<div id="share-slot"></div>'); mountShare($('share-slot'), structuredClone(S)); }
   const dlg = $('result');
   if (!dlg.open) dlg.showModal();
 }
 $('result').addEventListener('close', () => {
   const v = $('result').returnValue;
-  if (v === 'next') beginHand(true);
-  else if (v === 'menu') { quit(); store.del(KEY); $('resume').hidden = true; }
+  $('result').returnValue = '';
+  if (v === 'menu') { quit(); store.del(KEY); $('resume').hidden = true; }
+  else if (!S || phase !== 'handover') return;
+  else if (!S.over) beginHand(true);                     // 'next', or Escape: carry on to the next hand
+  else {
+    veil('Game over', '', '<button type="button" class="btn btn-primary btn-lg me-2" id="v-again">New game</button><button type="button" class="btn btn-outline-light btn-lg" id="v-result">Show result</button>');
+    $('v-again').addEventListener('click', () => { quit(); store.del(KEY); $('resume').hidden = true; });
+    $('v-result').addEventListener('click', () => { $('veil').hidden = true; $('result').showModal(); });
+  }
 });
 
 // ---- go ---------------------------------------------------------------------------------------------------------------------------------
