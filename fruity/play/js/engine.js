@@ -22,13 +22,15 @@ export function newGame({ seed = 1, players, first = 0 }) {
   let deck = shuffle(FRUITS.flatMap((f) => [f, f, f, f]), rnd);
   const S = {
     v: 1, seed: seed >>> 0, first, leader: first, turn: first, round: 1, opening: true, step: 'start', need: null, inbox: null,
-    players: players.map((p, i) => ({ ...p, basket: baskets[i].slice(), got: [], hand: [], done: false, place: 0, wonRound: 0 })),
+    pre: false,
+    players: players.map((p, i) => ({ ...p, manual: !!p.manual, basket: baskets[i].slice(), got: [], hand: [], done: false, place: 0, wonRound: 0 })),
     draw: [], discard: [], placed: 0, over: false, endedBy: null, events: 0,
   };
   S.players.forEach((P) => { P.hand = deck.splice(0, HAND_DEAL); });
-  S.players.forEach((P, i) => { layDown(S, i); });          // matching cards dealt are laid straight down
+  S.players.forEach((P, i) => { if (!P.manual) layDown(S, i); });     // matching cards dealt are laid straight down (a person lays their own: see the 'lay' choice)
+  S.pre = S.players.some((P) => P.manual);
   S.draw = deck; S.discard = [S.draw.pop()];
-  S.players.forEach((P, i) => { if (!P.done && complete(P)) win(S, i); });
+  S.players.forEach((P, i) => { if (!P.manual && !P.done && complete(P)) win(S, i); });
   if (S.players.every((P) => P.done)) { S.over = true; S.endedBy = 'all'; }
   return S;
 }
@@ -70,10 +72,32 @@ function win(S, p) {
 }
 
 // ---- one step --------------------------------------------------------------------------------------------------------------------
-// Returns an event: { t: 'turn' | 'receive' | 'discard' | 'draw' | 'pass' | 'sweep' | 'need' | 'over', p, ... }.
+// Returns an event: { t: 'turn' | 'receive' | 'lay' | 'discard' | 'draw' | 'pass' | 'sweep' | 'need' | 'over', p, ... }.
+// A computer player's receive and draw also lay down any matching card in the same step. For a person (`manual`) every part of
+// the turn is their own doing, so the engine stops and says what it is waiting for (a 'need' event with kind):
+//   'lay' (choose a matching card: choose), 'receive' / 'draw' (pick the card up: go), 'discard' / 'pass' (choose a card: choose).
+const needLay = (P) => P.manual && !P.done && P.hand.some((f) => needs(P, f));
+function drawOne(S, p) {
+  let reshuffled = false;
+  if (!S.draw.length && S.discard.length) { S.draw = shuffle(S.discard, rngFrom(S.seed + S.round * 131 + p)); S.discard = []; reshuffled = true; }
+  if (!S.draw.length) return { t: 'draw', p, card: null, laid: false };
+  const card = S.draw.pop(), P = S.players[p];
+  P.hand.push(card);
+  const ev = { t: 'draw', p, card, laid: false, reshuffled };
+  if (!P.manual) { ev.laid = layDown(S, p).includes(card); if (complete(P)) { win(S, p); ev.win = true; } }
+  return ev;
+}
+const ask = (S, p, kind) => { S.need = { p, kind }; return { t: 'need', ...S.need }; };
+
 export function step(S) {
   if (S.over) return { t: 'over', by: S.endedBy };
   if (S.need) return { t: 'need', ...S.need };
+  if (S.pre) {                                              // before the first turn: a person lays down the matching cards they were dealt
+    const q = S.players.findIndex((P) => needLay(P));
+    if (q >= 0) return ask(S, q, 'lay');
+    S.pre = false;
+    if (S.players.every((P) => P.done)) { S.over = true; S.endedBy = 'all'; return { t: 'over', by: 'all' }; }
+  }
   for (;;) {
     const p = S.turn, P = S.players[p];
     if (S.step === 'start') {
@@ -81,32 +105,29 @@ export function step(S) {
       return { t: 'turn', p, round: S.round, opening: S.opening };
     }
     if (S.step === 'receive') {
+      if (!S.inbox) { S.step = 'discard'; continue; }
+      if (P.manual) return ask(S, p, 'receive');
       S.step = 'discard';
-      if (S.inbox) {
-        const { card, from } = S.inbox; S.inbox = null;
-        P.hand.push(card);
-        const laid = layDown(S, p).includes(card);
-        const ev = { t: 'receive', p, from, card, laid };
-        if (complete(P)) { win(S, p); S.step = 'pass'; ev.win = true; }
-        return ev;
-      }
-      continue;
+      const { card, from } = S.inbox; S.inbox = null;
+      P.hand.push(card);
+      const laid = layDown(S, p).includes(card);
+      const ev = { t: 'receive', p, from, card, laid };
+      if (complete(P)) { win(S, p); S.step = 'pass'; ev.win = true; }
+      return ev;
+    }
+    if (S.step === 'lay' || S.step === 'lay2') {
+      if (needLay(P)) return ask(S, p, 'lay');
+      S.step = S.step === 'lay' ? 'discard' : 'pass'; continue;
     }
     if (S.step === 'discard') {
       if (!P.hand.length) { S.step = 'draw'; continue; }
       if (rightOf(S, p) < 0) { const card = P.hand.pop(); S.discard.push(card); return { t: 'discard', p, card }; }   // the last player left just clears their hand
-      S.need = { p, kind: 'discard' }; return { t: 'need', ...S.need };
+      return ask(S, p, 'discard');
     }
     if (S.step === 'draw') {
-      S.step = 'pass';
-      let reshuffled = false;
-      if (!S.draw.length && S.discard.length) { S.draw = shuffle(S.discard, rngFrom(S.seed + S.round * 131 + p)); S.discard = []; reshuffled = true; }
-      if (!S.draw.length) return { t: 'draw', p, card: null, laid: false };
-      const card = S.draw.pop();
-      P.hand.push(card);
-      const laid = layDown(S, p).includes(card);
-      const ev = { t: 'draw', p, card, laid, reshuffled };
-      if (complete(P)) { win(S, p); ev.win = true; }
+      if (P.manual && (S.draw.length || S.discard.length)) return ask(S, p, 'draw');
+      S.step = P.manual ? 'lay2' : 'pass';
+      const ev = drawOne(S, p);
       return ev;
     }
     if (S.step === 'pass') {
@@ -114,7 +135,7 @@ export function step(S) {
       if (rightOf(S, p) < 0) {                              // nobody to pass to
         const card = P.hand.pop(); S.discard.push(card); return { t: 'discard', p, card };
       }
-      S.need = { p, kind: 'pass' }; return { t: 'need', ...S.need };
+      return ask(S, p, 'pass');
     }
     if (S.step === 'sweep') {                              // a winner passes one card; whatever else they hold is put on the discard pile
       if (P.hand.length) { const card = P.hand.pop(); S.discard.push(card); return { t: 'sweep', p, card }; }
@@ -124,12 +145,36 @@ export function step(S) {
   }
 }
 
-// Player p picks hand[idx] for the step they were asked about.
+// A person picks up the card passed to them ('receive'), or draws ('draw').
+export function go(S, p) {
+  const n = S.need;
+  if (!n || n.p !== p || (n.kind !== 'receive' && n.kind !== 'draw')) return { ok: false, why: 'Nothing to pick up right now.' };
+  const P = S.players[p];
+  S.need = null;
+  if (n.kind === 'receive') {
+    const { card, from } = S.inbox; S.inbox = null;
+    P.hand.push(card); S.step = 'lay';
+    return { ok: true, t: 'receive', p, from, card, laid: false };
+  }
+  S.step = 'lay2';
+  return { ok: true, ...drawOne(S, p) };
+}
+
+// Player p picks hand[idx] for the step they were asked about: to lay down, to discard, or to pass.
 export function choose(S, p, idx) {
   const n = S.need;
   if (!n || n.p !== p) return { ok: false, why: 'It is not your choice.' };
   const P = S.players[p];
   if (idx < 0 || idx >= P.hand.length) return { ok: false, why: 'No such card.' };
+  if (n.kind === 'lay') {
+    const card = P.hand[idx];
+    if (!needs(P, card)) return { ok: false, why: 'That fruit is not in your basket (or you already have it).' };
+    P.hand.splice(idx, 1); P.got.push(card); S.need = null;
+    const ev = { ok: true, t: 'lay', p, card };
+    if (complete(P)) { win(S, p); S.step = 'pass'; ev.win = true; }
+    return ev;
+  }
+  if (n.kind !== 'discard' && n.kind !== 'pass') return { ok: false, why: 'Pick up the card first.' };
   const card = P.hand.splice(idx, 1)[0];
   S.need = null;
   if (n.kind === 'discard') { S.discard.push(card); S.step = 'draw'; return { ok: true, t: 'discard', p, card }; }

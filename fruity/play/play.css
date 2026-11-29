@@ -73,3 +73,31 @@
 .fy-rank li.you { background: #fff7e0; font-weight: 700; }
 .fy-rank small { margin-left: auto; color: #5c636a; }
 @media (prefers-reduced-motion: reduce) { .fy-c.new img { animation: none; } }
+
+/* hands-on turn: what to tap */
+.fy-c.can img { box-shadow: 0 0 0 4px #5be08a, 0 0 1rem #5be08a; }
+.fy-hand.laying .fy-c:not(.can) img { opacity: .55; }
+.fy-hand.laying .fy-c.can { cursor: pointer; }
+.fy-c.sel img { box-shadow: 0 0 0 4px #fff, 0 0 1.1rem rgba(255,255,255,.9); transform: translateY(-8px); }
+.fy-c.back img { box-shadow: 0 0 0 4px var(--gold), 0 0 1rem var(--gold); animation: fy-beat 1s ease-in-out infinite; }
+.fy-c.back { cursor: pointer; }
+@keyframes fy-beat { 50% { filter: brightness(1.25) drop-shadow(0 0 .7rem var(--gold)); } }
+.fy-pile.target img, .fy-pile.target .ph { box-shadow: 0 0 0 4px var(--gold), 0 0 1.2rem var(--gold); animation: fy-beat 1s ease-in-out infinite; cursor: pointer; }
+.fy-pile.target { cursor: pointer; color: var(--gold); font-weight: 700; }
+.fy-pl.target { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 1rem rgba(255,201,77,.6); cursor: pointer; animation: fy-beat 1.2s ease-in-out infinite; }
+.fy-bslot.pulse { animation: fy-bpulse 1.1s ease-out; }
+@keyframes fy-bpulse { 0% { background: #bff0cb; transform: scale(1.12); } 100% { background: transparent; transform: none; } }
+.fy-status .sub.warn { color: #ffb4b8; font-weight: 700; }
+.fy-status .acts { margin-top: .5rem; }
+
+/* celebration: whenever anyone fills their basket */
+.fy-party { position: fixed; inset: 0; z-index: 2000; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.fy-banner { text-align: center; padding: .9rem 1.6rem; border-radius: 1.1rem; background: rgba(27,16,88,.93); border: 3px solid var(--gold); box-shadow: 0 0 3rem rgba(255,201,77,.6); color: #fff; animation: fy-banner 3.4s ease-out forwards; max-width: 92vw; }
+.fy-banner .t { font: 800 clamp(1.4rem, 6vw, 2.4rem)/1.15 Georgia, serif; color: var(--gold); }
+.fy-banner .s { font-size: clamp(1rem, 4vw, 1.3rem); }
+.fy-banner.me { padding: 1.3rem 2.2rem; }
+.fy-banner.me .t { font-size: clamp(1.8rem, 8vw, 3.2rem); }
+@keyframes fy-banner { 0% { opacity: 0; transform: scale(.6); } 10% { opacity: 1; transform: scale(1.08); } 18% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-1rem); } }
+.fy-rain { position: absolute; top: -4rem; width: 3rem; height: 3rem; object-fit: contain; animation: fy-fall linear forwards; }
+@keyframes fy-fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(110vh) rotate(var(--r)); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .fy-rain { display: none; } .fy-pile.target img, .fy-pile.target .ph, .fy-pl.target, .fy-c.back img { animation: none; } }
