@@ -16,13 +16,14 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const sleep = (ms) => new Promise((r) => setTimeout(r, FAST ? 1 : ms));
 const ORD = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : Math.min(n % 10, 4) % 4] || 'th'}`;
 
-let S = null, token = 0, waiting = null, newCard = null, skipping = false;
-let prefs = Object.assign({ bots: 2, skill: 'steady', hints: true }, (() => { try { return JSON.parse(localStorage.getItem(PREFS)); } catch (e) { return null; } })() || {});
+let S = null, token = 0, waiting = null, newCard = null, skipping = false, ui = { sel: null, nudge: '', pulse: null }, audio = null;
+let prefs = Object.assign({ bots: 2, skill: 'steady', hints: true, sound: true }, (() => { try { return JSON.parse(localStorage.getItem(PREFS)); } catch (e) { return null; } })() || {});
 
 // ---- setup ---------------------------------------------------------------------------------------------------------------------
-$('bot-count').value = String(prefs.bots); $('bot-skill').value = prefs.skill; $('hints').checked = prefs.hints;
+$('bot-count').value = String(prefs.bots); $('bot-skill').value = prefs.skill; $('hints').checked = prefs.hints; $('sound').checked = prefs.sound;
 $('start-btn').addEventListener('click', () => {
-  prefs = { bots: Number($('bot-count').value), skill: $('bot-skill').value, hints: $('hints').checked };
+  prefs = { bots: Number($('bot-count').value), skill: $('bot-skill').value, hints: $('hints').checked, sound: $('sound').checked };
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; }
   try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* private mode */ }
   start();
 });
@@ -32,23 +33,23 @@ function show(w) { $('setup').hidden = w !== 'setup'; $('game').hidden = w !== '
 function start() {
   const seed = Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
   const n = prefs.bots + 1;
-  const players = [{ name: 'You', bot: AUTO, level: AUTO ? 'steady' : null }, ...Array.from({ length: prefs.bots }, (_, i) => ({ name: BOTS[i], bot: true, level: prefs.skill }))];
+  const players = [{ name: 'You', bot: AUTO, manual: !AUTO, level: AUTO ? 'steady' : null }, ...Array.from({ length: prefs.bots }, (_, i) => ({ name: BOTS[i], bot: true, level: prefs.skill }))];
   S = E.newGame({ seed, players, first: Math.floor(Math.random() * n) });
-  token++; waiting = null; newCard = null; skipping = false;
+  token++; waiting = null; newCard = null; skipping = false; ui = { sel: null, nudge: '', pulse: null };
   $('log').innerHTML = '';
   show('game'); renderAll();
-  say(S.players.map((P, i) => `${P.name}: ${P.got.length ? 'starts with ' + P.got.map((f) => NAME[f]).join(' and ') + ' laid down' : 'starts with no matches'}.`).join(' '), 'note');
+  say(S.players.map((P, i) => (P.manual ? `You hold ${P.hand.map((f) => NAME[f]).join(', ')}.` : `${P.name}: ${P.got.length ? 'starts with ' + P.got.map((f) => NAME[f]).join(' and ') + ' laid down' : 'starts with no matches'}.`)).join(' '), 'note');
   run(token);
 }
 
 // ---- the game loop -------------------------------------------------------------------------------------------------------------
 async function run(tok) {
-  await sleep(700);
+  await sleep(600);
   while (tok === token && !S.over) {
     const ev = E.step(S);
     if (ev.t === 'need') {
+      if (ev.p === ME && S.players[ME].manual) { await humanTurn(ev, tok); continue; }
       const P = S.players[ev.p];
-      if (ev.p === ME && !AUTO) { await humanChoice(ev, tok); continue; }
       await sleep(delay(ev.p, 1));
       if (tok !== token) return;
       const r = E.choose(S, ev.p, AI.pick(S, ev.p, P.level || 'steady'));
@@ -58,28 +59,79 @@ async function run(tok) {
     }
     if (ev.t === 'over') break;
     announce(ev); renderAll();
+    if (ev.win) { await celebrate(ev.p); if (tok !== token) return; }
     await sleep(ev.t === 'turn' ? delay(ev.p, 0.5) : delay(ev.p, 1));
   }
   if (tok === token) finish();
 }
-// how long to dwell on a step: you read your own steps; the computers go a little quicker; once you are done the rest go fast
-const delay = (p, k) => (skipping || S.players[ME].done ? 150 : (p === ME ? 900 : (AI.LEVELS[S.players[p].level] || AI.LEVELS.steady).ms) * k);
+// how long to dwell on a step: the computers go at their own pace; once you are done the rest go fast
+const delay = (p, k) => (skipping || S.players[ME].done ? 150 : (AI.LEVELS[S.players[p].level] || AI.LEVELS.steady).ms * k);
 
-function humanChoice(ev, tok) {
+// ---- your turn: every step is yours to do ------------------------------------------------------------------------------------------
+function humanTurn(ev, tok) {
   return new Promise((resolve) => {
-    const P = S.players[ME];
-    const finish1 = (idx) => { waiting = null; const r = E.choose(S, ME, idx); announce(r); renderAll(); resolve(); };
+    ui.sel = null; ui.nudge = '';
+    const done = async (r) => {
+      if (tok !== token) return;
+      if (!r || !r.ok) { nudge(r && r.why); return; }
+      waiting = null; ui.sel = null; ui.nudge = '';
+      if (r.t === 'lay') ui.pulse = r.card;
+      announce(r); renderAll(); ui.pulse = null;
+      if (r.win) await celebrate(ME);
+      resolve();
+    };
+    waiting = { kind: ev.kind, act: done };
     renderAll(ev);
-    if (P.hand.length === 1) {                                   // only one card: nothing to decide
-      setTimeout(() => { if (tok === token && waiting) finish1(0); }, FAST ? 1 : 1100);
-    }
-    waiting = { kind: ev.kind, pick: (idx) => { if (tok === token) finish1(idx); } };
   });
 }
-$('me').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-i]');
-  if (b && waiting) waiting.pick(Number(b.dataset.i));
+function nudge(t) { ui.nudge = t || ''; renderAll(); }
+const sel = () => (waiting && ui.sel != null ? S.players[ME].hand[ui.sel] : null);
+function confirm() {
+  if (!waiting || !['discard', 'pass'].includes(waiting.kind)) return;
+  if (ui.sel == null) return nudge('Tap a card first, then tap here.');
+  waiting.act(E.choose(S, ME, ui.sel));
+}
+$('game').addEventListener('click', (e) => {
+  if (!waiting) return;
+  const k = waiting.kind;
+  const card = e.target.closest('.fy-c[data-i]');
+  if (card) {
+    const i = Number(card.dataset.i);
+    if (k === 'lay') return waiting.act(E.choose(S, ME, i));
+    if (k === 'discard' || k === 'pass') { ui.sel = ui.sel === i ? null : i; ui.nudge = ''; renderAll(); return; }
+    return nudge(k === 'draw' ? 'Draw a card first: tap the draw pile.' : 'Pick up the card passed to you first.');
+  }
+  if (e.target.closest('[data-go="receive"]') && k === 'receive') return waiting.act(E.go(S, ME));
+  if (e.target.closest('[data-go="draw"]')) return k === 'draw' ? waiting.act(E.go(S, ME)) : nudge(k === 'receive' ? 'Pick up the card passed to you first.' : '');
+  if (e.target.closest('[data-drop="discard"]')) { if (k === 'discard') return confirm(); return nudge(k === 'pass' ? 'Now pass a card to the next player instead.' : ''); }
+  if (e.target.closest('[data-drop="pass"]')) { if (k === 'pass') return confirm(); return nudge(k === 'discard' ? 'First discard a card.' : ''); }
+  if (e.target.closest('#confirm-btn')) return confirm();
+  if (e.target.closest('#cancel-btn')) { ui.sel = null; ui.nudge = ''; renderAll(); }
 });
+
+// ---- celebration: whenever any player fills their basket -------------------------------------------------------------------------------
+function chime(big) {
+  if (!prefs.sound || !audio) return;
+  try {
+    const t0 = audio.currentTime + 0.02, notes = big ? [523, 659, 784, 1047, 1319] : [659, 784, 1047];
+    notes.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + i * 0.13); g.gain.exponentialRampToValueAtTime(big ? 0.22 : 0.1, t0 + i * 0.13 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.13 + 0.5);
+      o.connect(g); g.connect(audio.destination); o.start(t0 + i * 0.13); o.stop(t0 + i * 0.13 + 0.55);
+    });
+  } catch (e) { /* no audio */ }
+}
+async function celebrate(p) {
+  const P = S.players[p], me = p === ME, el = $('party');
+  const n = me ? 64 : 30, icons = P.basket;
+  const rain = Array.from({ length: n }, (_, i) => `<img class="fy-rain" alt="" src="${iconSrc(icons[i % 3])}" style="left:${Math.round(Math.random() * 96)}%;width:${(me ? 2.6 : 2.1) + Math.random() * 1.6}rem;height:auto;animation-duration:${(2.2 + Math.random() * 2).toFixed(2)}s;animation-delay:${(Math.random() * 1.1).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg" />`).join('');
+  el.innerHTML = `<div class="fy-banner${me ? ' me' : ''}"><div class="t">${me ? 'You filled your basket!' : esc(P.name) + ' filled their basket!'}</div><div class="s">${ORD(P.place)} place · round ${P.wonRound}</div></div>${rain}`;
+  el.hidden = false; chime(me);
+  say(`${me ? 'You have' : P.name + ' has'} filled ${me ? 'your' : 'their'} basket: ${ORD(P.place)} place!`, 'win');
+  await sleep(skipping ? 500 : me ? 3600 : 2800);
+  el.hidden = true; el.innerHTML = '';
+}
 
 // ---- saying what happened --------------------------------------------------------------------------------------------------------
 const nm = (p) => S.players[p].name;
@@ -87,20 +139,20 @@ const who = (p) => (p === ME ? 'You' : nm(p));
 function announce(ev) {
   if (!ev) return;
   const me = ev.p === ME;
-  const verb = (a, b) => (me ? a : b);
   let t = '', cls = me ? 'me' : '';
   switch (ev.t) {
     case 'turn': return;
     case 'receive': {
       const from = ev.from === ME ? 'you' : nm(ev.from);
-      if (me) { t = `${nm(ev.from)} passed you ${NAME[ev.card]}.${ev.laid ? ' It is in your basket, so you laid it down!' : ''}`; newCard = ev.card; }
+      if (me) { t = `You picked up ${NAME[ev.card]}, passed by ${nm(ev.from)}.`; newCard = ev.card; }
       else t = `${nm(ev.p)} received a card from ${from}${ev.laid ? ` and laid down ${NAME[ev.card]}` : ''}.`;
       break;
     }
-    case 'discard': t = `${who(ev.p)} ${verb('discarded', 'discarded')} ${NAME[ev.card]}.`; break;
+    case 'lay': t = `You laid ${NAME[ev.card]} in your basket.`; break;
+    case 'discard': t = `${who(ev.p)} discarded ${NAME[ev.card]}.`; break;
     case 'draw':
       if (!ev.card) t = 'There were no cards left to draw.';
-      else if (me) { t = `You drew ${NAME[ev.card]}.${ev.laid ? ' It is in your basket, so you laid it down!' : ''}`; newCard = ev.card; }
+      else if (me) { t = `You drew ${NAME[ev.card]}.`; newCard = ev.card; }
       else t = `${nm(ev.p)} drew a card${ev.laid ? ` and laid down ${NAME[ev.card]}` : ''}.`;
       if (ev.reshuffled) say('The discard pile was shuffled to make a new draw pile.', 'note');
       break;
@@ -112,27 +164,45 @@ function announce(ev) {
     default: return;
   }
   say(t, cls);
-  if (ev.win) say(`${who(ev.p)} ${me ? 'have' : 'has'} filled ${me ? 'your' : 'their'} basket and ${me ? 'are' : 'is'} ${ORD(S.players[ev.p].place)}!`, 'win');
 }
 function say(t, cls = '') { const li = document.createElement('li'); li.textContent = t; if (cls) li.className = cls; $('log').appendChild(li); while ($('log').children.length > 60) $('log').firstChild.remove(); }
 
 // ---- drawing the screen ----------------------------------------------------------------------------------------------------------
-function renderAll(need) {
+function renderAll() {
   if (!S) return;
-  need = need || (S.need && S.need.p === ME ? S.need : null);
-  renderStatus(need); renderMe(need); renderPlayers(); renderPiles();
+  renderStatus(); renderMe(); renderPlayers(); renderPiles();
 }
-function renderStatus(need) {
-  const el = $('status'), P = S.players[ME];
-  const steps = (cur) => `<div class="fy-steps3"><span class="${cur === 'discard' ? 'on' : ['draw', 'pass'].includes(cur) ? 'done' : ''}">1 Discard</span><span class="${cur === 'draw' ? 'on' : cur === 'pass' ? 'done' : ''}">2 Draw</span><span class="${cur === 'pass' ? 'on' : ''}">3 Pass</span></div>`;
-  const right = E.rightOf(S, ME);
+const kind = () => (waiting ? waiting.kind : null);
+function renderStatus() {
+  const el = $('status'), P = S.players[ME], k = kind();
+  const right = E.rightOf(S, ME), Q = right >= 0 ? S.players[right] : null, toName = Q ? Q.name : 'the next player';
+  const steps = (cur) => {
+    const order = ['receive', 'discard', 'draw', 'pass'], at = order.indexOf(cur === 'lay' ? (S.step === 'lay2' ? 'draw' : 'receive') : cur), lbl = { receive: '1 Pick up', discard: '2 Discard', draw: '3 Draw', pass: '4 Pass' };
+    return `<div class="fy-steps3">${order.map((o, i) => `<span class="${i === at ? 'on' : i < at ? 'done' : ''}">${lbl[o]}</span>`).join('')}</div>`;
+  };
   if (S.over) { el.className = 'fy-status'; el.innerHTML = '<div class="big">Game over</div>'; return; }
-  if (need) {
+  if (k) {
     el.className = 'fy-status mine';
-    const toName = right >= 0 ? nm(right) : 'the next player';
-    if (need.kind === 'discard') el.innerHTML = `<div class="big">Your turn: discard a card</div><div class="sub">Tap the card to put on the discard pile. Next you will pass a card to ${esc(toName)}.</div>${steps('discard')}`;
-    else el.innerHTML = `<div class="big">${P.done ? 'You filled your basket! ' : ''}Pass a card to ${esc(toName)}</div><div class="sub">${prefs.hints ? 'Cards marked in red are ones ' + esc(toName) + ' needs.' : 'Tap the card to pass.'}</div>${steps('pass')}`;
-    if (P.hand.length === 1) el.querySelector('.sub').textContent = 'You only have one card, so it goes.';
+    const c = sel();
+    let big = '', sub = '', acts = '';
+    if (k === 'receive') { big = `${esc(S.inbox ? nm(S.inbox.from) : 'Someone')} passed you a card`; sub = 'Tap the glowing card to pick it up.'; }
+    else if (k === 'lay') {
+      const m = P.hand.filter((f) => E.needs(P, f));
+      big = S.pre ? 'Lay down your matching fruit' : `${NAME[m[0]]} is in your basket!`;
+      sub = `Tap ${m.length > 1 ? 'a glowing card' : 'the glowing card'} to lay it down in your basket.`;
+    } else if (k === 'draw') { big = 'Draw a card'; sub = 'Tap the draw pile.'; }
+    else {
+      const verb = k === 'discard' ? 'Discard' : 'Pass';
+      big = k === 'discard' ? 'Discard a card' : `Pass a card to ${esc(toName)}`;
+      if (c) {
+        const help = prefs.hints && Q && k === 'pass' && E.needs(Q, c);
+        sub = help ? `Careful: ${esc(toName)} needs ${NAME[c]}!` : `${verb} ${NAME[c]}?`;
+        acts = `<button type="button" class="btn btn-sm btn-warning" id="confirm-btn">${k === 'discard' ? 'Discard it' : 'Pass it to ' + esc(toName)}</button><button type="button" class="btn btn-sm btn-outline-light" id="cancel-btn">Pick another</button>`;
+        if (help) el.classList.add('warnbox');
+      } else sub = k === 'discard' ? 'Tap a card to select it, then tap the discard pile.' : `Tap a card to select it, then tap ${esc(toName)}.${prefs.hints ? ' Cards marked in red are ones ' + esc(toName) + ' needs.' : ''}`;
+    }
+    const warn = prefs.hints && c && k === 'pass' && Q && E.needs(Q, c);
+    el.innerHTML = `<div class="big">${big}</div><div class="sub${warn || ui.nudge ? ' warn' : ''}">${ui.nudge ? esc(ui.nudge) : sub}</div>${acts ? `<div class="acts">${acts}</div>` : ''}${S.pre ? '' : steps(k)}`;
     return;
   }
   if (P.done) {
@@ -145,33 +215,37 @@ function renderStatus(need) {
   el.className = 'fy-status';
   el.innerHTML = S.turn === ME ? '<div class="big">Your turn&hellip;</div>' : `<div class="big">${esc(t.name)} is playing&hellip;</div><div class="sub">Round ${S.round}</div>`;
 }
-function renderMe(need) {
-  const P = S.players[ME], right = E.rightOf(S, ME), Q = right >= 0 ? S.players[right] : null;
-  const basket = `<div class="fy-basket"><h3>Your basket</h3>${P.basket.map((f) => `<div class="fy-bslot ${P.got.includes(f) ? 'got' : 'miss'}"><img src="${iconSrc(f)}" alt="" /><span style="color:${COLOR[f]}">${NAME[f]}</span></div>`).join('')}</div>`;
-  const canPick = !!need;
-  const hand = P.hand.length
-    ? P.hand.map((f, i) => {
-      const isNew = newCard === f; if (isNew) newCard = null;
-      const helps = prefs.hints && Q && E.needs(Q, f);
-      return `<button type="button" class="fy-c${isNew ? ' new' : ''}" data-i="${i}" ${canPick ? '' : 'tabindex="-1"'} aria-label="${NAME[f]}${helps ? ', ' + esc(Q.name) + ' needs this' : ''}"><img src="${cardSrc(f)}" alt="" draggable="false" />${helps ? `<span class="tg need">${esc(Q.name)} needs it</span>` : ''}</button>`;
-    }).join('')
-    : '<span class="fy-empty">You are not holding any cards.</span>';
-  $('me').innerHTML = `${basket}<div class="fy-hand${canPick ? ' pick' : ''}">${hand}</div>`;
+function renderMe() {
+  const P = S.players[ME], right = E.rightOf(S, ME), Q = right >= 0 ? S.players[right] : null, k = kind();
+  const basket = `<div class="fy-basket"><h3>Your basket</h3>${P.basket.map((f) => `<div class="fy-bslot ${P.got.includes(f) ? 'got' : 'miss'}${ui.pulse === f ? ' pulse' : ''}"><img src="${iconSrc(f)}" alt="" /><span style="color:${COLOR[f]}">${NAME[f]}</span></div>`).join('')}</div>`;
+  const choosing = k === 'discard' || k === 'pass';
+  const cards = P.hand.map((f, i) => {
+    const isNew = newCard === f; if (isNew) newCard = null;
+    const helps = prefs.hints && Q && choosing && E.needs(Q, f);
+    const can = k === 'lay' && E.needs(P, f);
+    return `<button type="button" class="fy-c${isNew ? ' new' : ''}${can ? ' can' : ''}${ui.sel === i && choosing ? ' sel' : ''}" data-i="${i}" ${k ? '' : 'tabindex="-1"'} aria-label="${NAME[f]}${helps ? ', ' + esc(Q.name) + ' needs this' : ''}${can ? ', tap to lay down' : ''}"><img src="${cardSrc(f)}" alt="" draggable="false" />${helps ? `<span class="tg need">${esc(Q.name)} needs it</span>` : ''}</button>`;
+  }).join('');
+  const incoming = k === 'receive' ? `<button type="button" class="fy-c back" data-go="receive" aria-label="The card ${esc(nm(S.inbox.from))} passed you: tap to pick it up"><img src="${BACK}" alt="" draggable="false" /><span class="tg">from ${esc(nm(S.inbox.from))}</span></button>` : '';
+  const empty = !cards && !incoming ? '<span class="fy-empty">You are not holding any cards.</span>' : '';
+  $('me').innerHTML = `${basket}<div class="fy-hand${choosing ? ' pick' : ''}${k === 'lay' ? ' laying' : ''}">${cards}${incoming}${empty}</div>`;
 }
 function renderPlayers() {
-  const n = S.players.length, order = [];
-  for (let k = 1; k < n; k++) order.push((ME + k) % n);
-  $('players').innerHTML = order.map((p, k) => {
+  const n = S.players.length, order = [], k = kind();
+  for (let q = 1; q < n; q++) order.push((ME + q) % n);
+  $('players').innerHTML = order.map((p, i) => {
     const P = S.players[p];
     const icons = P.basket.map((f) => `<span class="fy-ic ${P.got.includes(f) ? 'got' : 'miss'}" title="${NAME[f]}${P.got.includes(f) ? ' (collected)' : ''}"><img src="${iconSrc(f)}" alt="${NAME[f]}${P.got.includes(f) ? ' collected' : ' needed'}" /></span>`).join('');
-    const tag = k === 0 && !S.players[ME].done ? '<small>you pass to them</small>' : '';
-    return `<div class="fy-pl${S.turn === p && !S.over && !P.done ? ' turn' : ''}${P.done ? ' done' : ''}"><span class="nm">${esc(P.name)}${tag}</span><span class="bk">${icons}</span><span class="ct">${P.done ? `${ORD(P.place)} · round ${P.wonRound}` : `${P.hand.length} card${P.hand.length === 1 ? '' : 's'}`}</span></div>`;
+    const isRight = p === E.rightOf(S, ME);
+    const tag = isRight && !S.players[ME].done ? '<small>you pass to them</small>' : '';
+    const target = k === 'pass' && isRight;
+    return `<div class="fy-pl${S.turn === p && !S.over && !P.done ? ' turn' : ''}${P.done ? ' done' : ''}${target ? ' target' : ''}" ${target ? 'data-drop="pass" role="button" tabindex="0"' : ''}><span class="nm">${esc(P.name)}${tag}</span><span class="bk">${icons}</span><span class="ct">${P.done ? `${ORD(P.place)} · round ${P.wonRound}` : `${P.hand.length} card${P.hand.length === 1 ? '' : 's'}`}</span></div>`;
   }).join('');
 }
 function renderPiles() {
-  const top = S.discard.length ? S.discard[S.discard.length - 1] : null;
-  $('piles').innerHTML = `<div class="fy-pile"><img src="${BACK}" alt="" />Draw pile<br>${S.draw.length} left</div>
-    <div class="fy-pile">${top ? `<img src="${cardSrc(top)}" alt="${NAME[top]}" />` : '<div class="ph"></div>'}Discard pile<br>${S.discard.length} card${S.discard.length === 1 ? '' : 's'}</div>`;
+  const top = S.discard.length ? S.discard[S.discard.length - 1] : null, k = kind();
+  const drawT = k === 'draw', dropT = k === 'discard' && ui.sel != null;
+  $('piles').innerHTML = `<div class="fy-pile${drawT ? ' target' : ''}" ${drawT ? 'data-go="draw" role="button" tabindex="0"' : ''}><img src="${BACK}" alt="" />${drawT ? 'Tap to draw' : 'Draw pile'}<br>${S.draw.length} left</div>
+    <div class="fy-pile${dropT ? ' target' : ''}" ${k === 'discard' ? 'data-drop="discard" role="button" tabindex="0"' : ''}>${top ? `<img src="${cardSrc(top)}" alt="${NAME[top]}" />` : '<div class="ph"></div>'}${dropT ? 'Tap to discard here' : 'Discard pile'}<br>${S.discard.length} card${S.discard.length === 1 ? '' : 's'}</div>`;
 }
 
 // ---- the end ---------------------------------------------------------------------------------------------------------------------

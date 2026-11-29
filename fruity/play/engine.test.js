@@ -120,3 +120,45 @@ test('computer players: whole games end, every card is accounted for, and they a
   S.need = { p: 0, kind: 'discard' };
   assert.equal(S.players[0].hand[AI.pick(S, 0, 'sharp', () => 0.5)], 'kindness', 'bins the card P1 needs');
 });
+
+test('a person does every part of their turn: pick up, lay down, discard, draw, lay down, pass', () => {
+  const S = E.newGame({ seed: 2, players: [{ name: 'You', manual: true }, { name: 'Bot', bot: true, level: 'steady' }], first: 0 });
+  const P = S.players[0];
+  P.basket = ['love', 'joy', 'peace']; P.got = []; P.hand = ['love', 'gentleness']; P.done = false;
+  S.players[1].basket = ['kindness', 'goodness', 'patience']; S.players[1].got = []; S.players[1].hand = ['selfcontrol'];
+  S.pre = false; S.opening = false; S.step = 'start'; S.turn = 0; S.draw = ['peace', 'faithfulness']; S.discard = ['kindness']; S.inbox = { card: 'joy', from: 1 }; S.need = null;
+  const need = () => { const e = E.step(S); assert.equal(e.t === 'turn' ? E.step(S).t : e.t, 'need'); return S.need.kind; };
+  assert.equal(need(), 'receive');
+  assert.equal(E.go(S, 0).card, 'joy'); assert.equal(P.hand.length, 3);
+  assert.equal(need(), 'lay');
+  assert.equal(E.choose(S, 0, 1 + 0).ok, false, 'cannot lay a card that is not in your basket');   // (index 1 is gentleness)
+  assert.ok(E.choose(S, 0, 0).ok);                                                                 // love
+  assert.equal(need(), 'lay');                                                                     // joy is still waiting
+  assert.ok(E.choose(S, 0, P.hand.indexOf('joy')).ok);
+  assert.deepEqual(P.got.sort(), ['joy', 'love']);
+  assert.equal(need(), 'discard'); assert.deepEqual(P.hand, ['gentleness']);
+  assert.ok(E.choose(S, 0, 0).ok); assert.equal(S.discard.at(-1), 'gentleness');
+  assert.equal(need(), 'draw'); assert.equal(E.choose(S, 0, 0).ok, false, 'drawing is not choosing a card');
+  const d = E.go(S, 0); assert.equal(d.card, 'faithfulness'.length ? 'faithfulness' : '');          // the top of the pile is the last card
+  assert.equal(need(), 'pass');
+  assert.ok(E.choose(S, 0, 0).ok); assert.equal(S.inbox.card, 'faithfulness'); assert.equal(S.turn, 1);
+});
+
+test('a person who lays down their last fruit wins on the spot, and then passes a card', () => {
+  const S = E.newGame({ seed: 2, players: [{ name: 'You', manual: true }, { name: 'Bot', bot: true, level: 'steady' }], first: 0 });
+  const P = S.players[0];
+  P.basket = ['love', 'joy', 'peace']; P.got = ['love', 'joy']; P.hand = ['peace', 'gentleness'];
+  S.pre = false; S.opening = false; S.step = 'lay'; S.turn = 0; S.need = null; S.inbox = null;
+  assert.equal(E.step(S).t, 'need'); assert.equal(S.need.kind, 'lay');
+  const r = E.choose(S, 0, 0); assert.ok(r.win); assert.equal(P.place, 1);
+  assert.equal(E.step(S).kind, 'pass');
+});
+
+test('a person lays down the matches in their first hand before play begins', () => {
+  const S = E.newGame({ seed: 8, players: [{ name: 'You', manual: true }, { name: 'Bot', bot: true, level: 'steady' }], first: 1 });
+  const P = S.players[0];
+  const matches = P.hand.filter((f) => E.needs(P, f)).length;
+  assert.equal(P.got.length, 0, 'nothing is laid for them');
+  for (let i = 0; i < matches; i++) { const e = E.step(S); assert.equal(S.need.kind, 'lay'); assert.ok(E.choose(S, 0, P.hand.findIndex((f) => E.needs(P, f))).ok); }
+  assert.equal(E.step(S).t, 'turn');
+});
