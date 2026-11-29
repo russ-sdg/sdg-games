@@ -1,0 +1,6 @@
+{
+  "name": "fruity-play",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

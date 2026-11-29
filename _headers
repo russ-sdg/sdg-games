@@ -75,6 +75,9 @@
 /RomanRoad/play/*
   Cache-Control: no-cache
 
+/fruity/play/*
+  Cache-Control: no-cache
+
 /3x3/play/*
   Cache-Control: no-cache
 

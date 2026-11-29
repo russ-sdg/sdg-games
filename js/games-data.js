@@ -18,7 +18,7 @@
       blurb: 'A family card game about the six days of creation: build them together, then score for yourself.', facts: ['2\u20136 players', 'Ages 12+', '72 cards'] },
     { slug: 'FotS', title: 'The Fruit of the Spirit', tags: ['Card game'], art: 'fots', artAlt: 'A tree with the nine fruit of the Spirit around it', price: '19.99', online: 'FotS/play/',
       blurb: 'A take-that and give-that card game: be the first to collect all nine fruit of Galatians 5:22-23.', facts: ['Up to 4 players', 'Ages 12+', '15\u201330 min'] },
-    { slug: 'fruity', title: 'Fruity', tags: ['Card game'], art: 'fruity', artAlt: 'A grid of fruit symbols', price: '12.99',
+    { slug: 'fruity', title: 'Fruity', tags: ['Card game'], art: 'fruity', artAlt: 'A grid of fruit symbols', price: '12.99', online: 'fruity/play/',
       blurb: 'A simple set-collecting card game that teaches pattern matching and the fruit of the Spirit.', facts: ['2–6 players', '5–10 min'] },
     { slug: 'illuminate', title: 'Illuminate', tags: ['Card game'], art: 'illuminate', artAlt: 'The four gospel writers’ symbols in coloured circles', price: '19.99', online: 'illuminate/play/',
       blurb: 'A trick-taking game with a Biblical twist: your role from the gospels turns matching cards into grace cards.', facts: ['2\u20134 players', 'Ages 12+', '30\u201360 min'] },
