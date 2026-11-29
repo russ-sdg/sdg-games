@@ -37,6 +37,18 @@
 .rr-table { position: relative; display: grid; gap: .5rem; }
 @media (min-width: 992px) { .rr-table { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
 
+.rr-field { position: relative; }
+/* on a phone: your cards first, then the middle, then the Road and the scores */
+@media (max-width: 991.98px) {
+  #game { display: flex; flex-direction: column; }
+  .rr-table { display: contents; }
+  .rr-me { order: 1; margin-top: 0; padding-top: .2rem; }
+  .rr-msg { order: 2; }
+  .rr-field { order: 3; min-height: 12rem; }
+  .rr-road { order: 4; margin-top: .5rem; }
+  .rr-bar { order: 5; margin: .5rem 0 0; }
+}
+
 /* the Road: the gospel as it is played */
 .rr-road { position: relative; overflow: hidden; border-radius: .7rem; background: radial-gradient(120% 140% at 50% 0%, #1a2a5a 0%, #0c1330 75%); border: 1px solid rgba(255,255,255,.12); padding: .3rem .7rem .6rem; }
 .rr-stream { position: relative; height: 5.6rem; }
