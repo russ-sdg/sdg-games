@@ -67,6 +67,6 @@ test('helpers: price text, upcoming launches and filter buttons', () => {
   assert.deepEqual(filterKeys(GAMES.slice(0, FILTER_AFTER)), [], 'no filters for a short list');
   const keys = filterKeys(GAMES);
   assert.ok(keys.includes('Card game') && keys.includes('Play online'));
-  const online = GAMES.find((x) => x.slug === 'Tyndale'), card = GAMES.find((x) => x.slug === 'fruity');
+  const online = GAMES.find((x) => x.slug === 'Tyndale'), card = { slug: 'no-online-version', tags: ['Card game'] };   // (every real game has an online version now)
   assert.ok(matches(online, 'Play online') && matches(online, 'Board game') && !matches(card, 'Play online') && matches(card, ''));
 });
