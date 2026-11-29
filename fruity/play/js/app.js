@@ -3,6 +3,7 @@
 import * as E from './engine.js';
 import * as AI from './ai.js';
 import { NAME, COLOR, cardSrc, iconSrc, BACK } from './deck-data.js';
+import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js';
 
 const PREFS = 'sdg-fruity-prefs-1';
 const $ = (id) => document.getElementById(id);
@@ -184,9 +185,31 @@ function finish() {
   $('result-body').innerHTML = `<ol class="fy-rank">${rows.map((r) => `<li class="${r.p === ME ? 'you' : ''}"><span class="n">${r.rank}</span><span>${esc(r.name)}</span><small>${r.done ? `basket full in round ${r.round}` : `${r.got} of 3 fruit`}</small></li>`).join('')}</ol>${why}`;
   $('status').className = 'fy-status';
   $('status').innerHTML = `<div class="big">Game over</div><div class="acts"><button type="button" class="btn btn-sm btn-warning" id="again-btn">Play again</button><button type="button" class="btn btn-sm btn-outline-light" id="results-btn">Show results</button></div>`;
+  $('result-body').insertAdjacentHTML('beforeend', '<div id="share-slot"></div>'); mountShare($('share-slot'), structuredClone(S));
   $('again-btn').onclick = start; $('results-btn').onclick = () => $('result').showModal();
   if (!$('result').open) $('result').showModal();
 }
 $('result').addEventListener('close', () => { if ($('result').returnValue === 'again') start(); $('result').returnValue = ''; });
+
+// Share the result as a picture: the share sheet where the browser offers it, plus a download and copyable text (which has the link).
+function mountShare(root, snap) {
+  root.innerHTML = `<h3 class="h6 mt-3">Share your result</h3><div class="d-flex flex-wrap gap-2 my-2"><button type="button" class="btn btn-primary btn-sm" id="share-native" hidden>Share\u2026</button>
+    <button type="button" class="btn btn-primary btn-sm" id="share-dl" disabled>Download image</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="share-copy">Copy text and link</button></div>
+    <img id="share-img" class="img-fluid rounded border" alt="Your Fruity result" hidden />
+    <p class="small text-muted mb-0" id="share-msg" aria-live="polite">Drawing your result picture\u2026</p>`;
+  const im = root.querySelector('img'), msg = root.querySelector('#share-msg'), dl = root.querySelector('#share-dl'), nat = root.querySelector('#share-native');
+  root.querySelector('#share-copy').onclick = async () => { try { await navigator.clipboard.writeText(shareMessage(snap)); msg.textContent = 'Copied. Paste it anywhere.'; } catch (e) { msg.textContent = shareMessage(snap); } };
+  (async () => {
+    try {
+      const blob = await canvasToBlob(await drawShareImage(document.createElement('canvas'), snap)), url = URL.createObjectURL(blob);
+      const file = new File([blob], 'fruity-result.png', { type: 'image/png' });
+      im.src = url; im.hidden = false; dl.disabled = false; msg.textContent = '';
+      dl.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = 'fruity-result.png'; a.click(); };
+      nat.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+      nat.onclick = async () => { try { await navigator.share(nativeShareData(file, snap)); } catch (e) { /* cancelled */ } };
+    } catch (e) { msg.textContent = 'Could not draw the picture; use Copy text and link.'; }
+  })();
+}
 
 if (params.has('debug')) window.fy = { S: () => S, E, AI };

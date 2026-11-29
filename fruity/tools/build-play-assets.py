@@ -18,7 +18,7 @@ BOX = (40, 92, 280, 345)       # the fruit, in a 320x481 card
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in FRUITS:
-        im = Image.open(os.path.join(SRC, f + '-320.webp')).convert('RGBA').crop(BOX); im.thumbnail((112, 112), Image.LANCZOS)
+        im = Image.open(os.path.join(SRC, f + '-320.webp')).convert('RGBA').crop(BOX); im.thumbnail((112, 112), Image.LANCZOS); im.paste((255, 255, 255, 255), (0, 0, im.width, 5))      # (clears a sliver of the upside-down name above the fruit)
         im.save(os.path.join(OUT, f'icon-{f}.webp'), 'WEBP', quality=85, method=6)
     b = Image.open(os.path.join(ROOT, 'assets', 'FruityBack.webp')).convert('RGBA')
     b = b.resize((320, round(320 * b.height / b.width)), Image.LANCZOS)

@@ -2,6 +2,7 @@
 
 `index.html` is a free game against 1 to 5 computer players (the box says 2 to 6). Linked from the product page, the games list and the home page.
 
+- `js/share.js` the shareable result picture (a canvas PNG of your basket and everyone's place), offered when a game ends: Share, Download, or copy text with the link.
 - `js/deck-data.js` the nine fruit, their colours, and the twelve Fruit Basket cards. `js/engine.js` the rules as plain functions on JSON state: `step(S)` does the next small thing (receive, discard, draw, pass...) and says what it was, or says a player must choose; `choose(S, p, i)` answers. Seeded shuffle. `js/ai.js` the computer players (casual / steady / sharp). `js/app.js` the page, which narrates each step.
 - Pictures: `python3 fruity/tools/build-play-assets.py` makes `assets/fruity/play/` (the fruit icons for the baskets, and the card back). The cards themselves are the site's existing pictures.
 - Tests: `node --test` here and `tests/fruity-play.test.js`. `node tools/sim.mjs 300 4 steady` plays computer-only games.
@@ -20,4 +21,4 @@
 They only decide what to discard and what to pass (every card they hold is useless to them). **casual** mostly chooses at random; **steady** usually avoids passing what the next player needs and discards the card that would help them; **sharp** always does, and if every card would help, passes the least harmful.
 
 ## Not done yet
-A shareable result picture, as the other online games have.
+Drag and drop for the cards.
