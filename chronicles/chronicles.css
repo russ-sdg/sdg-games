@@ -66,4 +66,4 @@
 .ch-rank { list-style: none; padding: 0; margin: .4rem 0 0; }
 .ch-rank li { display: flex; justify-content: space-between; padding: .2rem 0; border-bottom: 1px solid #eee; }
 
-.ch-back { float: right; width: 7.5rem; margin: 0 0 .5rem .8rem; border-radius: .4rem; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+.ch-back { float: right; width: 7.5rem; height: auto; margin: 0 0 .5rem .8rem; border-radius: .4rem; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
