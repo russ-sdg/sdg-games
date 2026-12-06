@@ -25,6 +25,7 @@
 .ch-event .story { font: 1rem/1.35 Georgia, serif; color: #2b4a73; margin-top: .5rem; }
 .ch-event .yr { display: block; font: 800 1.5rem/1.1 system-ui, sans-serif; color: #111; }
 .ch-event .foot { background: var(--tc, #888); color: #fff; text-align: center; font: 800 .85rem/1 Georgia, serif; font-variant: small-caps; letter-spacing: .06em; padding: .5rem; }
+.ch-hints { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .6rem; }
 .ch-event.new { animation: ch-pop .6s ease-out; }
 @keyframes ch-pop { 0% { transform: scale(.85) translateY(-.6rem); opacity: 0; } 70% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }
 

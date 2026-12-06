@@ -18,6 +18,7 @@ const label = (id) => { const c = CARDS[id]; return `${c.year} ${c.era}${c.lette
 const themeOf = (id) => THEMES[CARDS[id].t];
 
 let S = null, token = 0, waiting = null, fresh = null;
+let hints = { theme: false, verse: false };            // what the player has asked to see about the event being tried (reset for each event)
 let prefs = Object.assign({ bots: 2, skill: 'steady', target: 10, order: 'strict' }, (() => { try { return JSON.parse(localStorage.getItem(PREFS)); } catch (e) { return null; } })() || {});
 
 // ---- setup ---------------------------------------------------------------------------------------------------------------------
@@ -48,8 +49,9 @@ async function run(tok) {
   await sleep(700);
   while (tok === token && !S.over) {
     const id = E.deal(S), starter = S.first;
-    renderStage(id, null); renderAll();
-    say(`Event ${S.cardNo}: ${CARDS[id].title} (${CARDS[id].verse}). ${S.players[starter].name === 'You' ? 'You try' : S.players[starter].name + ' tries'} first.`, 'note');
+    hints = { theme: false, verse: false };
+    renderStage(id, null, true); renderAll();
+    say(`Event ${S.cardNo}: ${CARDS[id].title}. ${S.players[starter].name === 'You' ? 'You try' : S.players[starter].name + ' tries'} first.`, 'note');
     let last = null;
     while (S.card != null) {
       const p = S.cur, P = S.players[p];
@@ -106,6 +108,8 @@ function status(html, cls = '', next = '') {
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('#next-btn') && waiting) { const w = waiting; waiting = null; w(); return; }
+  const hint = e.target.closest('[data-hint]');
+  if (hint && S && S.card != null) { hints[hint.dataset.hint] = true; renderStage(S.card, null, false); return; }
   const slot = e.target.closest('.ch-slot');
   if (slot && waiting && !slot.disabled) { const w = waiting; waiting = null; w(Number(slot.dataset.i)); }
 });
@@ -119,13 +123,18 @@ function tcHtml(id, extra = '') {
   const c = CARDS[id], t = THEMES[c.t];
   return `<div class="ch-tc ${extra}" style="--tc:${t.color}"><div class="yr">${c.year} ${c.era}${c.letter ? `<b>${c.letter}</b>` : ''}</div><div class="ti">${esc(c.title)}</div><div class="th">${esc(t.short)}</div></div>`;
 }
-function renderStage(id, result) {
+// The event as a player would hear it: just the headline. The theme (its colour and name) and the verse are hidden until asked for,
+// and everything is shown once the card is settled (`result`).
+function renderStage(id, result, animate = false) {
   const c = CARDS[id], t = THEMES[c.t];
-  $('stage').innerHTML = `<div class="ch-event ${result ? '' : 'new'}" style="--tc:${t.color}">
+  const showT = !!result || hints.theme, showV = !!result || hints.verse;
+  const btn = (k, text) => `<button type="button" class="btn btn-sm btn-outline-dark" data-hint="${k}">${text}</button>`;
+  const asks = result ? '' : `<div class="ch-hints">${showT ? '' : btn('theme', 'Show theme')}${showV ? '' : btn('verse', 'Show verse')}</div>`;
+  $('stage').innerHTML = `<div class="ch-event ${animate ? 'new' : ''}" style="--tc:${showT ? t.color : '#4b4a55'}">
     <h3>${esc(c.title)}</h3>
     <div class="body">${result ? `<span class="yr">${c.year} ${c.era}${c.letter ? ' ' + c.letter : ''}</span><div class="story">${esc(c.story)}</div>` : '<div class="ask">When did this happen?</div>'}
-    <div class="verse mt-2">${esc(c.verse)}</div></div>
-    <div class="foot">${esc(t.name)}</div></div>`;
+    ${showV ? `<div class="verse mt-2">${esc(c.verse)}</div>` : ''}${asks}</div>
+    <div class="foot">${showT ? esc(t.name) : '&nbsp;'}</div></div>`;
 }
 function renderAll(pick = false) {
   if (!S) return;

@@ -13,7 +13,7 @@
 - `assets/chronicles/web/back-*.webp` are the card back at 320 and 640 wide (the setup page uses the 320). The other card pictures (`A01V1.png`, `C01V1.png` ...) are not used by the game yet.
 
 ## The rules as built
-- Everyone starts with one card on their own timeline. A card is read out (theme, title, Bible verse; no year). The player whose turn it is places it on their own timeline; a miss passes it to the next player; if everyone misses, it is discarded. The next card is tried first by the next player along. First to 10 cards wins (7 and 12 are options).
+- Everyone starts with one card on their own timeline. A card is read out as just its headline, the way a player would hear it: no year, and the theme (name and colour) and the verse reference stay hidden until the player taps **Show theme** or **Show verse**. Everything is shown once the card is settled. The player whose turn it is places it on their own timeline; a miss passes it to the next player; if everyone misses, it is discarded. The next card is tried first by the next player along. First to 10 cards wins (7 and 12 are options).
 - **Order:** BC counts down, then AD counts up. Cards in the same year carry a **letter** (shown on the card) that fixes their order (1491 BC A before 1491 BC B). Choosing "any order is fine" ignores the letters.
 - **Gimme:** two cards with the same year and letter are the same event under two themes; either goes on either side of the other.
 - **Asking each other later:** `newGame({ asker: seat })` stops a card going round when it gets back to the asker. Online it goes round everyone.
