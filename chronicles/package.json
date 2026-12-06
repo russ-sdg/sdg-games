@@ -1,0 +1,6 @@
+{
+  "name": "chronicles",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "deck": "python3 tools/build-deck.py" }
+}

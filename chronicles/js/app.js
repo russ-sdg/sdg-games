@@ -1,0 +1,153 @@
+// Chronicles: play online against 1 to 5 computer players. You are seat 0. A Bible event is read out (no year); the player
+// whose turn it is places it on their own timeline, and a miss passes it to the next player. This page narrates each try.
+import * as E from './engine.js';
+import * as AI from './ai.js';
+import { CARDS, THEMES } from './deck-data.js';
+
+const PREFS = 'sdg-chronicles-prefs-1';
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const FAST = params.has('fast');                      // ?fast: no pauses (for testing)
+const AUTO = params.has('auto');                      // ?auto: the computer plays your seat too (for testing)
+const ME = 0;
+const BOTS = ['Mark', 'Luke', 'John', 'Ruth', 'Paul'];
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, FAST ? 1 : ms));
+const label = (id) => { const c = CARDS[id]; return `${c.year} ${c.era}${c.letter ? ' ' + c.letter : ''}`; };
+const themeOf = (id) => THEMES[CARDS[id].t];
+
+let S = null, token = 0, waiting = null, fresh = null;
+let prefs = Object.assign({ bots: 2, skill: 'steady', target: 10, order: 'strict' }, (() => { try { return JSON.parse(localStorage.getItem(PREFS)); } catch (e) { return null; } })() || {});
+
+// ---- setup ---------------------------------------------------------------------------------------------------------------------
+$('bot-count').value = String(prefs.bots); $('bot-skill').value = prefs.skill; $('target').value = String(prefs.target); $('order').value = prefs.order;
+$('start-btn').addEventListener('click', () => {
+  prefs = { bots: Number($('bot-count').value), skill: $('bot-skill').value, target: Number($('target').value), order: $('order').value };
+  try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* private mode */ }
+  start();
+});
+$('quit-btn').addEventListener('click', () => { token++; waiting = null; S = null; show('setup'); });
+$('result').addEventListener('close', () => { if ($('result').returnValue === 'again') start(); });
+function show(w) { $('setup').hidden = w !== 'setup'; $('game').hidden = w !== 'game'; window.scrollTo(0, 0); }
+
+function start() {
+  const seed = Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
+  const players = [{ name: 'You', bot: AUTO, manual: !AUTO, level: AUTO ? 'steady' : null }, ...Array.from({ length: prefs.bots }, (_, i) => ({ name: BOTS[i], bot: true, level: prefs.skill }))];
+  S = E.newGame({ seed, players, target: prefs.target, strict: prefs.order === 'strict', first: Math.floor(Math.random() * players.length) });
+  token++; waiting = null; fresh = null;
+  $('log').innerHTML = '';
+  if (params.has('debug')) window.ch = { S, E, CARDS };
+  show('game'); renderAll();
+  say(`Everyone starts with one card: ${S.players.map((P) => `${P.name === 'You' ? 'you' : P.name} ${label(P.line[0])}`).join(', ')}. First to ${S.target} cards wins${S.strict ? '' : '; letters don’t count'}.`, 'note');
+  run(token);
+}
+
+// ---- the game loop -------------------------------------------------------------------------------------------------------------
+async function run(tok) {
+  await sleep(700);
+  while (tok === token && !S.over) {
+    const id = E.deal(S), starter = S.first;
+    renderStage(id, null); renderAll();
+    say(`Event ${S.cardNo}: ${CARDS[id].title} (${CARDS[id].verse}). ${S.players[starter].name === 'You' ? 'You try' : S.players[starter].name + ' tries'} first.`, 'note');
+    let last = null;
+    while (S.card != null) {
+      const p = S.cur, P = S.players[p];
+      let idx;
+      if (P.manual) {
+        renderMeStatus(); renderAll(true);
+        idx = await new Promise((res) => { waiting = res; });
+        waiting = null;
+        if (tok !== token) return;
+      } else {
+        status(`<div class="big">${esc(P.name)} is placing it&hellip;</div><div class="sub">${esc(CARDS[id].title)}</div>`);
+        renderAll();
+        await sleep(1100);
+        if (tok !== token) return;
+        idx = AI.pick(S, p, P.level || 'steady');
+      }
+      last = E.place(S, p, idx);
+      fresh = last.ok ? last.id : null;
+      announce(last);
+      renderAll();
+      await sleep(P.manual ? 300 : 900);
+      if (tok !== token) return;
+    }
+    // the card is settled: show its year and story, and wait for the player
+    renderStage(id, last);
+    renderAll();
+    const who = last.by == null ? null : S.players[last.by];
+    status(last.by == null
+      ? `<div class="big">Nobody got it.</div><div class="sub">It belongs at <b>${label(id)}</b>. Everyone gets another chance with the next event.</div>`
+      : `<div class="big">${last.by === ME ? 'You got it!' : esc(who.name) + ' got it.'}</div><div class="sub">${esc(CARDS[id].title)} is <b>${label(id)}</b>${last.gimme ? ' (a gimme: the same event was already on the timeline)' : ''}.</div>`,
+      last.by === ME ? 'ok' : last.by == null ? 'miss' : '', true);
+    if (S.over) break;
+    await waitNext(tok);
+    if (tok !== token) return;
+    $('stage').innerHTML = '';
+  }
+  if (tok === token && S.over) finish();
+}
+function waitNext(tok) {
+  if (FAST || AUTO) return sleep(1);
+  return new Promise((res) => { waiting = res; });
+}
+
+function announce(r) {
+  const P = S.players[r.p], who = r.p === ME ? 'You' : P.name;
+  const where = r.left != null && r.right != null ? `between ${label(r.left)} and ${label(r.right)}` : r.right != null ? `before ${label(r.right)}` : `after ${label(r.left)}`;
+  if (r.ok) say(`${who} put it ${where}: right!${r.gimme ? ' (a gimme)' : ''}`, 'good');
+  else say(`${who} put it ${where}: ${r.why === 'letter' ? 'right year, wrong letter order' : 'not there'}.`, 'bad');
+}
+function say(text, cls = '') { const li = document.createElement('li'); if (cls) li.className = cls; li.textContent = text; const log = $('log'); log.appendChild(li); log.scrollTop = log.scrollHeight; }
+function status(html, cls = '', next = false) {
+  const el = $('status'); el.className = 'ch-status ' + cls; el.innerHTML = html;
+  if (next) { el.insertAdjacentHTML('beforeend', '<div class="mt-2"><button type="button" class="btn btn-warning btn-sm" id="next-btn">Next event</button></div>'); }
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#next-btn') && waiting) { const w = waiting; waiting = null; w(); return; }
+  const slot = e.target.closest('.ch-slot');
+  if (slot && waiting && !slot.disabled) { const w = waiting; waiting = null; w(Number(slot.dataset.i)); }
+});
+
+// ---- drawing -------------------------------------------------------------------------------------------------------------------
+function renderMeStatus() {
+  const id = S.card, missed = S.tried.map((q) => S.players[q].name);
+  status(`<div class="big">${S.tried.length ? 'Your turn to try it.' : 'Where does it go on your timeline?'}</div><div class="sub">Tap a <b>+</b> between two cards (earliest on the left).${missed.length ? ' ' + esc(missed.join(' and ')) + ' missed it.' : ''}</div>`, 'mine');
+}
+function tcHtml(id, extra = '') {
+  const c = CARDS[id], t = THEMES[c.t];
+  return `<div class="ch-tc ${extra}" style="--tc:${t.color}"><div class="yr">${c.year} ${c.era}${c.letter ? `<b>${c.letter}</b>` : ''}</div><div class="ti">${esc(c.title)}</div><div class="th">${esc(t.short)}</div></div>`;
+}
+function renderStage(id, result) {
+  const c = CARDS[id], t = THEMES[c.t];
+  $('stage').innerHTML = `<div class="ch-event ${result ? '' : 'new'}" style="--tc:${t.color}">
+    <div class="band"><span>${esc(t.name)}</span></div>
+    <div class="body"><h3>${esc(c.title)}</h3><div class="verse">${esc(c.verse)}</div>
+    ${result ? `<div class="story"><span class="yr">${c.year} ${c.era}${c.letter ? ' ' + c.letter : ''}</span> &mdash; ${esc(c.story)}</div>` : ''}</div></div>`;
+}
+function renderAll(pick = false) {
+  if (!S) return;
+  const me = S.players[ME], line = me.line;
+  $('mycount').textContent = `${line.length} of ${S.target}`;
+  let h = `<button type="button" class="ch-slot" data-i="0" aria-label="Place at the start" ${pick ? '' : 'disabled'}>+</button>`;
+  line.forEach((id, i) => { h += tcHtml(id, (fresh === id ? 'fresh ' : '') + (i === 0 && line.length === 1 ? 'start' : '')) + `<button type="button" class="ch-slot" data-i="${i + 1}" aria-label="Place after ${esc(CARDS[id].title)}" ${pick ? '' : 'disabled'}>+</button>`; });
+  const el = $('me'); el.className = 'ch-line' + (pick ? ' pick' : ''); el.innerHTML = h;
+  const f = el.querySelector('.fresh'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest', inline: 'center', behavior: FAST ? 'auto' : 'smooth' });
+  $('others').innerHTML = S.players.map((P, i) => {
+    if (i === ME) return '';
+    const turn = S.card != null && S.cur === i;
+    return `<div class="ch-op ${turn ? 'turn' : ''}"><div class="nm">${esc(P.name)} <span class="ch-count">${P.line.length} of ${S.target}${turn ? ' &middot; placing' : ''}</span></div>
+      <div class="bar"><i style="width:${Math.min(100, P.line.length / S.target * 100)}%"></i></div>
+      <div class="ch-chips">${P.line.map((id) => `<span class="ch-chip" style="--tc:${themeOf(id).color}" title="${esc(CARDS[id].title)}">${label(id)} &middot; ${esc(CARDS[id].title)}</span>`).join('')}</div></div>`;
+  }).join('');
+}
+
+function finish() {
+  const st = E.standings(S);
+  const won = S.winner === ME;
+  $('result-title').textContent = won ? `You win with ${S.target} cards in order!` : `${S.players[S.winner].name} wins with ${S.target} cards.`;
+  $('result-body').innerHTML = `<ol class="ch-rank">${st.map((r, k) => `<li><span>${k + 1}. ${esc(S.players[r.i].name)}</span><span>${r.n} cards &middot; ${r.misses} miss${r.misses === 1 ? '' : 'es'}</span></li>`).join('')}</ol>
+    <p class="small text-muted mt-2 mb-0">${S.cardNo} events were read out.</p>`;
+  status(`<div class="big">${esc($('result-title').textContent)}</div>`, won ? 'ok' : '');
+  if (!$('result').open) $('result').showModal();
+}
