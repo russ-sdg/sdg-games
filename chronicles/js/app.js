@@ -108,6 +108,8 @@ function status(html, cls = '', next = '') {
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('#next-btn') && waiting) { const w = waiting; waiting = null; w(); return; }
+  const pk = e.target.closest('[data-peek]');
+  if (pk) { peek(Number(pk.dataset.peek)); return; }
   const hint = e.target.closest('[data-hint]');
   if (hint && S && S.card != null) { hints[hint.dataset.hint] = true; renderStage(S.card, null, false); return; }
   const slot = e.target.closest('.ch-slot');
@@ -121,21 +123,30 @@ function renderMeStatus() {
 }
 function tcHtml(id, extra = '') {
   const c = CARDS[id], t = THEMES[c.t];
-  return `<div class="ch-tc ${extra}" style="--tc:${t.color}"><div class="yr">${c.year} ${c.era}${c.letter ? `<b>${c.letter}</b>` : ''}</div><div class="ti">${esc(c.title)}</div><div class="th">${esc(t.short)}</div></div>`;
+  return `<button type="button" class="ch-tc ${extra}" style="--tc:${t.color}" data-peek="${id}" aria-label="${esc(c.title)}, ${label(id)}. Show the full card."><span class="yr">${c.year} ${c.era}${c.letter ? `<b>${c.letter}</b>` : ''}</span><span class="ti">${esc(c.title)}</span><span class="th">${esc(t.short)}</span></button>`;
 }
-// The event as a player would hear it: just the headline. The theme (its colour and name) and the verse are hidden until asked for,
-// and everything is shown once the card is settled (`result`).
-function renderStage(id, result, animate = false) {
+// A card face laid out like the printed card. `o.theme` / `o.verse`: show the theme (name and colour) / the verse reference;
+// `o.full`: show the year, letter and story too; `o.asks`: the hint buttons.
+function cardHtml(id, o = {}) {
   const c = CARDS[id], t = THEMES[c.t];
+  return `<div class="ch-event ${o.animate ? 'new' : ''}" style="--tc:${o.theme ? t.color : '#4b4a55'}">
+    <h3>${esc(c.title)}</h3>
+    <div class="body">${o.full ? `<span class="yr">${c.year} ${c.era}${c.letter ? ' ' + c.letter : ''}</span><div class="story">${esc(c.story)}</div>` : '<div class="ask">When did this happen?</div>'}
+    ${o.verse ? `<div class="verse mt-2">${esc(c.verse)}</div>` : ''}${o.asks || ''}</div>
+    <div class="foot">${o.theme ? esc(t.name) : '&nbsp;'}</div></div>`;
+}
+// The event as a player would hear it: just the headline. The theme and the verse are hidden until asked for, and everything is
+// shown once the card is settled (`result`).
+function renderStage(id, result, animate = false) {
   const showT = !!result || hints.theme, showV = !!result || hints.verse;
   const btn = (k, text) => `<button type="button" class="btn btn-sm btn-outline-dark" data-hint="${k}">${text}</button>`;
   const asks = result ? '' : `<div class="ch-hints">${showT ? '' : btn('theme', 'Show theme')}${showV ? '' : btn('verse', 'Show verse')}</div>`;
-  $('stage').innerHTML = `<div class="ch-event ${animate ? 'new' : ''}" style="--tc:${showT ? t.color : '#4b4a55'}">
-    <h3>${esc(c.title)}</h3>
-    <div class="body">${result ? `<span class="yr">${c.year} ${c.era}${c.letter ? ' ' + c.letter : ''}</span><div class="story">${esc(c.story)}</div>` : '<div class="ask">When did this happen?</div>'}
-    ${showV ? `<div class="verse mt-2">${esc(c.verse)}</div>` : ''}${asks}</div>
-    <div class="foot">${showT ? esc(t.name) : '&nbsp;'}</div></div>`;
+  $('stage').innerHTML = cardHtml(id, { full: !!result, theme: showT, verse: showV, asks, animate });
 }
+// Tap any card on a timeline (yours or another player's) to see it in full, as you could by picking it up at the table.
+function peek(id) { $('peek-body').innerHTML = cardHtml(id, { full: true, theme: true, verse: true }); if (!$('peek').open) $('peek').showModal(); }
+$('peek-close').addEventListener('click', () => $('peek').close());
+$('peek').addEventListener('click', (e) => { if (e.target === $('peek')) $('peek').close(); });
 function renderAll(pick = false) {
   if (!S) return;
   const me = S.players[ME], line = me.line;
@@ -149,7 +160,7 @@ function renderAll(pick = false) {
     const turn = S.card != null && S.cur === i;
     return `<div class="ch-op ${turn ? 'turn' : ''}"><div class="nm">${esc(P.name)} <span class="ch-count">${P.line.length} of ${S.target}${turn ? ' &middot; placing' : ''}</span></div>
       <div class="bar"><i style="width:${Math.min(100, P.line.length / S.target * 100)}%"></i></div>
-      <div class="ch-chips">${P.line.map((id) => `<span class="ch-chip" style="--tc:${themeOf(id).color}" title="${esc(CARDS[id].title)}">${label(id)} &middot; ${esc(CARDS[id].title)}</span>`).join('')}</div></div>`;
+      <div class="ch-chips">${P.line.map((id) => `<button type="button" class="ch-chip" style="--tc:${themeOf(id).color}" data-peek="${id}" title="Show the full card">${label(id)} &middot; ${esc(CARDS[id].title)}</button>`).join('')}</div></div>`;
   }).join('');
 }
 
