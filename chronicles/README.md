@@ -1,0 +1,20 @@
+# Chronicles: play online
+
+`index.html` is a free game against 1 to 5 computer players. It is not yet linked from the games list (that needs card art and a product page: see `js/games-data.js`).
+
+- `deck.csv` the 252 cards (6 themes x 42): the file to edit. `python3 chronicles/tools/build-deck.py` turns it into `js/deck-data.js`.
+- `tools/make-deck-csv.py` and `tools/source-sheet.csv` how `deck.csv` was first made from the designer's spreadsheet (single years and letters chosen for ranges and clashes are listed in `FIX` there; rows keep the original text in `sheet_year`). Only needed to redo that step.
+- `js/engine.js` the rules as plain functions on JSON state: `newGame`, `deal(S)` reads out a card, `place(S, p, idx)` is one player's try. `js/ai.js` the computer players (casual / steady / sharp). `js/app.js` the page.
+- Tests: `node --test` here. `node tools/sim.mjs 300 4 steady 10 1` plays computer-only games.
+- `?fast` removes the pauses, `?seed=N` replays a deal, `?auto` lets the computer play your seat, `?debug` exposes `window.ch`.
+
+## The rules as built
+- Everyone starts with one card on their own timeline. A card is read out (theme, title, Bible verse; no year). The player whose turn it is places it on their own timeline; a miss passes it to the next player; if everyone misses, it is discarded. The next card is tried first by the next player along. First to 10 cards wins (7 and 12 are options).
+- **Order:** BC counts down, then AD counts up. Cards in the same year carry a **letter** (shown on the card) that fixes their order (1491 BC A before 1491 BC B). Choosing "any order is fine" ignores the letters.
+- **Gimme:** two cards with the same year and letter are the same event under two themes; either goes on either side of the other.
+- **Asking each other later:** `newGame({ asker: seat })` stops a card going round when it gets back to the asker. Online it goes round everyone.
+
+## Things to check in deck.csv
+- Years for cards the sheet gave as ranges or phrases ("early 60s", "48 or 49-51") are single proposed years; see `sheet_year`. Letters were added where cards shared a year with no letter (AD 40, 51, 57, 59, 712 BC), and Rehoboam became 975 BC D (it clashed with Jeroboam's C).
+- The `**` after some verses in Faith & Obedience was dropped. The "Temple Dedicated" story was rewritten (it described the start of construction).
+- Several events still appear under two themes (the resurrection three times). That is allowed: they are gimmes.

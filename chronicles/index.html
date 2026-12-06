@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="Play Chronicles online, free: build a timeline of Bible events by placing each one where it belongs. Play against 1 to 5 computer players." />
+    <title>Play Chronicles Online - SDG Games</title>
+    <link rel="canonical" href="https://sdggames.fun/chronicles/" />
+    <link rel="icon" type="image/x-icon" href="../assets/favicon.ico" />
+    <link href="../css/styles.css" rel="stylesheet" />
+    <link href="chronicles.css?v=20261206" rel="stylesheet" />
+</head>
+<body class="sb-nav-fixed">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark" id="main-nav"></nav>
+
+    <main class="ch container-fluid px-2 px-md-3 pb-5">
+        <div class="ch-title d-flex flex-wrap align-items-center gap-2 gap-md-3 py-2 py-md-3">
+            <span class="ch-name">Chronicles</span>
+            <span class="badge text-bg-secondary">Play online &middot; free</span>
+        </div>
+
+        <!-- ================= SETUP ================= -->
+        <section id="setup" aria-labelledby="setup-title">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm"><div class="card-body">
+                        <h1 class="h3" id="setup-title">New game</h1>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6"><label class="form-label" for="bot-count">Computer players</label>
+                                <select class="form-select" id="bot-count"><option value="1">1 opponent</option><option value="2" selected>2 opponents</option><option value="3">3 opponents</option><option value="4">4 opponents</option><option value="5">5 opponents</option></select></div>
+                            <div class="col-sm-6"><label class="form-label" for="bot-skill">How well do they play?</label>
+                                <select class="form-select" id="bot-skill"><option value="casual">Casual</option><option value="steady" selected>Steady</option><option value="sharp">Sharp</option></select></div>
+                            <div class="col-sm-6"><label class="form-label" for="target">First to</label>
+                                <select class="form-select" id="target"><option value="7">7 cards (short)</option><option value="10" selected>10 cards</option><option value="12">12 cards (long)</option></select></div>
+                            <div class="col-sm-6"><label class="form-label" for="order">Cards in the same year</label>
+                                <select class="form-select" id="order"><option value="strict" selected>Letters must be in order</option><option value="easy">Any order is fine (easier)</option></select></div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-lg" id="start-btn">Start the game</button>
+                        <p class="small text-muted mt-3 mb-0">Online you play against computer players. A game takes about 10 to 20 minutes.</p>
+                    </div></div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow-sm"><div class="card-body small">
+                        <h2 class="h6">How it works</h2>
+                        <p>Everyone builds a <b>timeline of Bible events</b> in front of them, and starts with one card on it. Each round a Bible event is read out, with its theme and a verse, but <b>not its year</b>.</p>
+                        <ol class="ch-steps">
+                            <li>The player whose turn it is decides <b>where the event goes</b> on their own timeline: tap a <b>+</b> between two cards.</li>
+                            <li><b>Right?</b> The card joins their timeline. <b>Wrong?</b> The card is passed to the next player, who tries it on <i>their</i> timeline.</li>
+                            <li>The first player to have <b>10 cards in the right order</b> wins.</li>
+                        </ol>
+                        <p><b>Years and letters.</b> BC years count down to AD years. Events in the same year have a <b>letter</b> that puts them in order: 1491 BC &ldquo;A&rdquo; comes before 1491 BC &ldquo;B&rdquo;. If you are newer to the Bible you can choose &ldquo;any order is fine&rdquo; so the letters don&rsquo;t count.</p>
+                        <p class="mb-0"><b>A gimme.</b> The same event can appear under two themes. If you are dealt one that matches a card already on your timeline, it goes on either side of it.</p>
+                    </div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= GAME ================= -->
+        <section id="game" hidden aria-label="Game">
+            <div class="ch-status" id="status" role="status" aria-live="polite"></div>
+            <div class="ch-stage" id="stage"></div>
+            <h2 class="ch-h">Your timeline <span id="mycount" class="ch-count"></span></h2>
+            <div class="ch-line" id="me" aria-label="Your timeline, earliest on the left"></div>
+            <h2 class="ch-h">The other players</h2>
+            <div id="others" class="ch-others"></div>
+            <div class="ch-logbox"><h2 class="ch-h">What happened</h2><ol class="ch-log" id="log"></ol></div>
+            <p class="mt-2 mb-0"><button type="button" class="btn btn-sm btn-outline-light" id="quit-btn">New game</button></p>
+        </section>
+    </main>
+
+    <dialog id="result" class="ch-dialog" aria-labelledby="result-title">
+        <form method="dialog">
+            <button value="close" class="ch-x" aria-label="Close">&times;</button>
+            <h2 class="h5" id="result-title"></h2>
+            <div id="result-body"></div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button value="again" class="btn btn-primary">Play again</button>
+                <button value="close" class="btn btn-outline-secondary">Close</button>
+            </div>
+        </form>
+    </dialog>
+
+    <footer class="py-5 bg-dark">
+        <div class="container px-4 px-lg-5"><p class="m-0 text-center text-white">Copyright &copy; <span class="current-year">2026</span> SDG Strategy, LLC | To God be the glory</p></div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <script src="../js/scripts.js"></script>
+    <script type="module" src="js/app.js?v=20261206"></script>
+</body>
+</html>
