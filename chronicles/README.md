@@ -8,6 +8,10 @@
 - Tests: `node --test` here. `node tools/sim.mjs 300 4 steady 10 1` plays computer-only games.
 - `?fast` removes the pauses, `?seed=N` replays a deal, `?auto` lets the computer play your seat, `?debug` exposes `window.ch`.
 
+## Art
+- The cards online are drawn in HTML/CSS in the style of the printed cards: a coloured title band, `assets/chronicles/web/parchment.webp` (the flat middle of `Parchment.png`), and a theme footer. The theme colours in `tools/build-deck.py` were sampled from the designed cards (Apostles brown, Covenant blue, Faith green, Judgment red, Kings purple). Miracles & Signs has no designed card yet, so its teal is a guess.
+- `assets/chronicles/web/back-*.webp` are the card back at 320 and 640 wide (the setup page uses the 320). The other card pictures (`A01V1.png`, `C01V1.png` ...) are not used by the game yet.
+
 ## The rules as built
 - Everyone starts with one card on their own timeline. A card is read out (theme, title, Bible verse; no year). The player whose turn it is places it on their own timeline; a miss passes it to the next player; if everyone misses, it is discarded. The next card is tried first by the next player along. First to 10 cards wins (7 and 12 are options).
 - **Order:** BC counts down, then AD counts up. Cards in the same year carry a **letter** (shown on the card) that fixes their order (1491 BC A before 1491 BC B). Choosing "any order is fine" ignores the letters.
