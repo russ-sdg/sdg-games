@@ -10,8 +10,8 @@ either side of the other). Re-run this after any change.
 import csv, json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 THEMES = [  # name, short, colour of the card's band
-    ('Apostles & Letters', 'Apostles', '#2c6fb7'), ('Covenant & Law', 'Covenant', '#7a4cb0'), ('Faith & Obedience', 'Faith', '#2f8f5b'),
-    ('Judgment & Deliverance', 'Judgment', '#c0392b'), ('Kings & Kingdoms', 'Kings', '#c78a00'), ('Miracles & Signs', 'Miracles', '#169a9a')]
+    ('Apostles & Letters', 'Apostles', '#8b4513'), ('Covenant & Law', 'Covenant', '#1b4b7f'), ('Faith & Obedience', 'Faith', '#2d5016'),
+    ('Judgment & Deliverance', 'Judgment', '#8b1a1a'), ('Kings & Kingdoms', 'Kings', '#5b2c6f'), ('Miracles & Signs', 'Miracles', '#0f6b6b')]  # colours sampled from the designed cards; Miracles has no card yet
 names = [t[0] for t in THEMES]
 cards = []
 for r in csv.DictReader(open(os.path.join(HERE, '..', 'deck.csv'), encoding='utf-8')):

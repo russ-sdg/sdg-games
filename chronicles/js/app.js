@@ -121,9 +121,10 @@ function tcHtml(id, extra = '') {
 function renderStage(id, result) {
   const c = CARDS[id], t = THEMES[c.t];
   $('stage').innerHTML = `<div class="ch-event ${result ? '' : 'new'}" style="--tc:${t.color}">
-    <div class="band"><span>${esc(t.name)}</span></div>
-    <div class="body"><h3>${esc(c.title)}</h3><div class="verse">${esc(c.verse)}</div>
-    ${result ? `<div class="story"><span class="yr">${c.year} ${c.era}${c.letter ? ' ' + c.letter : ''}</span> &mdash; ${esc(c.story)}</div>` : ''}</div></div>`;
+    <h3>${esc(c.title)}</h3>
+    <div class="body">${result ? `<span class="yr">${c.year} ${c.era}${c.letter ? ' ' + c.letter : ''}</span><div class="story">${esc(c.story)}</div>` : '<div class="ask">When did this happen?</div>'}
+    <div class="verse mt-2">${esc(c.verse)}</div></div>
+    <div class="foot">${esc(t.name)}</div></div>`;
 }
 function renderAll(pick = false) {
   if (!S) return;
