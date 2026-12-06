@@ -3,6 +3,7 @@
 import * as E from './engine.js';
 import * as AI from './ai.js';
 import { CARDS, THEMES } from './deck-data.js';
+import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js';
 
 const PREFS = 'sdg-chronicles-prefs-1';
 const $ = (id) => document.getElementById(id);
@@ -27,7 +28,7 @@ $('start-btn').addEventListener('click', () => {
   start();
 });
 $('quit-btn').addEventListener('click', () => { token++; waiting = null; S = null; show('setup'); });
-$('result').addEventListener('close', () => { if ($('result').returnValue === 'again') start(); });
+$('result').addEventListener('close', () => { if ($('result').returnValue === 'again') start(); $('result').returnValue = ''; });
 function show(w) { $('setup').hidden = w !== 'setup'; $('game').hidden = w !== 'game'; window.scrollTo(0, 0); }
 
 function start() {
@@ -79,7 +80,7 @@ async function run(tok) {
     status(last.by == null
       ? `<div class="big">Nobody got it.</div><div class="sub">It belongs at <b>${label(id)}</b>. Everyone gets another chance with the next event.</div>`
       : `<div class="big">${last.by === ME ? 'You got it!' : esc(who.name) + ' got it.'}</div><div class="sub">${esc(CARDS[id].title)} is <b>${label(id)}</b>${last.gimme ? ' (a gimme: the same event was already on the timeline)' : ''}.</div>`,
-      last.by === ME ? 'ok' : last.by == null ? 'miss' : '', true);
+      last.by === ME ? 'ok' : last.by == null ? 'miss' : '', S.turn === ME ? 'Next event: you try first' : `Next event: ${S.players[S.turn].name} tries first`);
     if (S.over) break;
     await waitNext(tok);
     if (tok !== token) return;
@@ -99,9 +100,9 @@ function announce(r) {
   else say(`${who} put it ${where}: ${r.why === 'letter' ? 'right year, wrong letter order' : 'not there'}.`, 'bad');
 }
 function say(text, cls = '') { const li = document.createElement('li'); if (cls) li.className = cls; li.textContent = text; const log = $('log'); log.appendChild(li); log.scrollTop = log.scrollHeight; }
-function status(html, cls = '', next = false) {
+function status(html, cls = '', next = '') {
   const el = $('status'); el.className = 'ch-status ' + cls; el.innerHTML = html;
-  if (next) { el.insertAdjacentHTML('beforeend', '<div class="mt-2"><button type="button" class="btn btn-warning btn-sm" id="next-btn">Next event</button></div>'); }
+  if (next) { el.insertAdjacentHTML('beforeend', `<div class="mt-2"><button type="button" class="btn btn-warning btn-sm" id="next-btn">${esc(next)}</button></div>`); }
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('#next-btn') && waiting) { const w = waiting; waiting = null; w(); return; }
@@ -148,7 +149,30 @@ function finish() {
   const won = S.winner === ME;
   $('result-title').textContent = won ? `You win with ${S.target} cards in order!` : `${S.players[S.winner].name} wins with ${S.target} cards.`;
   $('result-body').innerHTML = `<ol class="ch-rank">${st.map((r, k) => `<li><span>${k + 1}. ${esc(S.players[r.i].name)}</span><span>${r.n} cards &middot; ${r.misses} miss${r.misses === 1 ? '' : 'es'}</span></li>`).join('')}</ol>
-    <p class="small text-muted mt-2 mb-0">${S.cardNo} events were read out.</p>`;
-  status(`<div class="big">${esc($('result-title').textContent)}</div>`, won ? 'ok' : '');
+    <p class="small text-muted mt-2 mb-0">${S.cardNo} events were read out.</p><div id="share-slot"></div>`;
+  mountShare($('share-slot'), structuredClone(S));
+  status(`<div class="big">${esc($('result-title').textContent)}</div><div class="mt-2 d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm btn-warning" id="again-btn">Play again</button><button type="button" class="btn btn-sm btn-outline-light" id="results-btn">Show results and share</button></div>`, won ? 'ok' : '');
+  $('again-btn').onclick = start; $('results-btn').onclick = () => $('result').showModal();
   if (!$('result').open) $('result').showModal();
+}
+
+// Share the result as a picture: the share sheet where the browser offers it, plus a download and copyable text (which has the link).
+function mountShare(root, snap) {
+  root.innerHTML = `<h3 class="h6 mt-3">Share your result</h3><div class="d-flex flex-wrap gap-2 my-2"><button type="button" class="btn btn-primary btn-sm" id="share-native" hidden>Share\u2026</button>
+    <button type="button" class="btn btn-primary btn-sm" id="share-dl" disabled>Download image</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="share-copy">Copy text and link</button></div>
+    <img id="share-img" class="img-fluid rounded border" alt="Your Chronicles result" hidden />
+    <p class="small text-muted mb-0" id="share-msg" aria-live="polite">Drawing your result picture\u2026</p>`;
+  const im = root.querySelector('img'), msg = root.querySelector('#share-msg'), dl = root.querySelector('#share-dl'), nat = root.querySelector('#share-native');
+  root.querySelector('#share-copy').onclick = async () => { try { await navigator.clipboard.writeText(shareMessage(snap)); msg.textContent = 'Copied. Paste it anywhere.'; } catch (e) { msg.textContent = shareMessage(snap); } };
+  (async () => {
+    try {
+      const blob = await canvasToBlob(await drawShareImage(document.createElement('canvas'), snap)), url = URL.createObjectURL(blob);
+      const file = new File([blob], 'chronicles-result.png', { type: 'image/png' });
+      im.src = url; im.hidden = false; dl.disabled = false; msg.textContent = '';
+      dl.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = 'chronicles-result.png'; a.click(); };
+      nat.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+      nat.onclick = async () => { try { await navigator.share(nativeShareData(file, snap)); } catch (e) { /* cancelled */ } };
+    } catch (e) { msg.textContent = 'Could not draw the picture; use Copy text and link.'; }
+  })();
 }
