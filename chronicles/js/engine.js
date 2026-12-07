@@ -7,7 +7,7 @@
 // Order: BC years count down to AD years count up. Events in the same year carry a letter (1491 BC has A to Q) that puts them
 // in order. Two cards with the same year and the same letter are the same event under two themes: either goes on either side
 // of the other (a gimme). With `strict: false` the letters are ignored and any order within a year is right.
-import { CARDS } from './deck-data.js';
+import { CARDS } from './deck-data.js?v=20261215';
 
 export const TARGETS = [7, 10, 12], DEFAULT_TARGET = 10;
 export const card = (id) => CARDS[id];

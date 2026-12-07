@@ -83,3 +83,6 @@
 
 /JtJ/play/*
   Cache-Control: no-cache
+
+/chronicles/*
+  Cache-Control: no-cache
