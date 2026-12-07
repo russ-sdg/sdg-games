@@ -138,3 +138,13 @@ test('solo games finish at every target, at both settings, and the score adds up
     assert.equal(S.solo.score, sum); assert.equal(S.solo.right, target - 1); assert.equal(S.solo.right + S.solo.wrong, S.cardNo);
   }
 });
+
+test('every script the page loads carries the same version as app.js, and the files always revalidate (a stale cached module breaks the page)', () => {
+  const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const v = html.match(/js\/app\.js\?v=(\d+)/)?.[1]; assert.ok(v, 'index.html loads app.js with a version');
+  for (const f of ['app', 'ai', 'share', 'engine']) {
+    const src = fs.readFileSync(new URL(`./js/${f}.js`, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/from '\.\/([\w-]+\.js)([^']*)'/g)) assert.equal(m[2], `?v=${v}`, `${f}.js imports ${m[1]} without the page's version ${v}`);
+  }
+  assert.match(fs.readFileSync(new URL('../_headers', import.meta.url), 'utf8'), /\/chronicles\/\*\s+Cache-Control: no-cache/);
+});

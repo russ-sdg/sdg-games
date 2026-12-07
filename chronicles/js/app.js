@@ -1,9 +1,9 @@
 // Chronicles: play online against 1 to 5 computer players, or solo for points. You are seat 0. A Bible event is read out (no year); the player
 // whose turn it is places it on their own timeline, and a miss passes it to the next player. This page narrates each try.
-import * as E from './engine.js';
-import * as AI from './ai.js';
-import { CARDS, THEMES } from './deck-data.js';
-import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js';
+import * as E from './engine.js?v=20261215';
+import * as AI from './ai.js?v=20261215';
+import { CARDS, THEMES } from './deck-data.js?v=20261215';
+import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js?v=20261215';
 
 const PREFS = 'sdg-chronicles-prefs-1';
 const $ = (id) => document.getElementById(id);

@@ -1,6 +1,6 @@
 // Chronicles: the computer players. A computer player knows roughly when an event happened and puts the card where it thinks
 // it goes. How wrong it can be depends on its level (in years; for AD the events are packed together so the error is a tenth).
-import { val, letterOf, rnd } from './engine.js';
+import { val, letterOf, rnd } from './engine.js?v=20261215';
 
 export const LEVELS = { casual: 350, steady: 110, sharp: 25 };
 const gauss = (S) => Math.sqrt(-2 * Math.log(1 - rnd(S))) * Math.cos(2 * Math.PI * rnd(S));
