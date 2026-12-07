@@ -17,11 +17,13 @@ export function result(S) {
   return { rows, you, cards: S.players[0].line.length, place: you.rank, of: rows.length, won: S.winner === 0 };
 }
 export function headline(S) {
+  if (S.solo) return `I scored ${S.solo.score} points building a ${S.target}-card Bible timeline!`;
   const r = result(S);
   if (r.won) return `I built a ${S.target}-card Bible timeline first!`;
   return `I built ${r.cards} of ${S.target} cards and finished ${ORD(r.place)} of ${r.of}.`;
 }
 export function shareMessage(S) {
+  if (S.solo) return `${headline(S)} Chronicles, the Biblical timeline game, played solo. ${SHARE_URL}`;
   const n = S.players.length - 1;
   return `${headline(S)} Chronicles, the Biblical timeline game, against ${plural(n, 'computer player')}. ${SHARE_URL}`;
 }
@@ -45,7 +47,12 @@ export function wrap(ctx, text, maxW, max) {
 
 export async function drawShareImage(canvas, S) {
   const parch = await load(PARCH);
-  const r = result(S), line = S.players[0].line, n = r.rows.length;
+  const r = result(S), line = S.players[0].line, solo = S.solo;
+  // the list under the timeline: everyone's place, or (solo) the scorecard
+  const list = solo
+    ? [['Placed correctly', String(solo.right)], ['Misses', String(solo.wrong)], ['Clues used', String(solo.clues)], ...(solo.best != null ? [['Personal best', `${solo.best} points`]] : [])].map(([a, b]) => ({ rank: '', name: a, text: b, me: false }))
+    : r.rows.map((row) => ({ rank: String(row.rank), name: row.name, text: `${row.n} of ${S.target} cards · ${plural(row.misses, 'miss')}`.replace('misss', 'misses'), me: row.i === 0 }));
+  const n = list.length;
   const COLS = 4, CW = 255, CH = 144, GAP = 20;
   const gridTop = 330, gridRows = Math.ceil(line.length / COLS);
   const placesTop = gridTop + gridRows * (CH + GAP) + 30;
@@ -63,12 +70,13 @@ export async function drawShareImage(canvas, S) {
   ctx.fillStyle = '#ffc94d'; ctx.font = `800 62px ${SERIF}`; ctx.fillText('CHRONICLES', 60, 104);
   ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = `500 24px ${SANS}`; ctx.fillText('A Biblical timeline game · put each event where it belongs', 64, 144);
   ctx.fillStyle = '#fff'; const hl = headline(S); ctx.font = `800 ${fit(ctx, hl, 820, 46, 800, SANS)}px ${SANS}`; ctx.fillText(hl, 60, 214);
-  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `500 22px ${SANS}`; ctx.fillText(`${n} players · ${plural(n - 1, 'computer opponent')} · first to ${S.target}`, 62, 248);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `500 22px ${SANS}`; ctx.fillText(solo ? `Solo · ${S.target}-card timeline · ${solo.right} right · ${solo.wrong} wrong · ${plural(solo.clues, 'clue')} used` : `${n} players · ${plural(n - 1, 'computer opponent')} · first to ${S.target}`, 62, 248);
 
   ctx.beginPath(); ctx.arc(1040, 120, 78, 0, 7); ctx.fillStyle = r.won ? '#ffc94d' : 'rgba(255,255,255,.92)'; ctx.fill();
   ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke();
-  ctx.textAlign = 'center'; ctx.fillStyle = '#0b2f38'; ctx.font = `800 64px ${SANS}`; ctx.fillText(ORD(r.place), 1040, 134);
-  ctx.font = `700 20px ${SANS}`; ctx.fillText('PLACE', 1040, 166);
+  const big = solo ? String(solo.score) : ORD(r.place);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#0b2f38'; ctx.font = `800 ${solo ? fit(ctx, big, 120, 64, 800, SANS) : 64}px ${SANS}`; ctx.fillText(big, 1040, 134);
+  ctx.font = `700 20px ${SANS}`; ctx.fillText(solo ? 'POINTS' : 'PLACE', 1040, 166);
 
   // your timeline, earliest first, as little cards
   ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `800 28px ${SANS}`; ctx.fillText('My timeline', 60, gridTop - 16);
@@ -87,14 +95,14 @@ export async function drawShareImage(canvas, S) {
   });
 
   // everyone's place
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `800 28px ${SANS}`; ctx.fillText('Final places', 60, placesTop);
-  r.rows.forEach((row, k) => {
-    const y = placesTop + 24 + k * 76, me = row.i === 0;
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `800 28px ${SANS}`; ctx.fillText(solo ? 'Scorecard' : 'Final places', 60, placesTop);
+  list.forEach((row, k) => {
+    const y = placesTop + 24 + k * 76, me = row.me;
     roundRect(ctx, 60, y, 1080, 64, 14); ctx.fillStyle = me ? 'rgba(255,201,77,.22)' : 'rgba(255,255,255,.1)'; ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#ffc94d'; ctx.font = `800 36px ${SERIF}`; ctx.fillText(String(row.rank), 86, y + 45);
-    ctx.fillStyle = '#fff'; ctx.font = `${me ? 800 : 600} 28px ${SANS}`; ctx.fillText(row.name, 150, y + 43);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#ffc94d'; ctx.font = `800 36px ${SERIF}`; ctx.fillText(row.rank, 86, y + 45);
+    ctx.fillStyle = '#fff'; ctx.font = `${me ? 800 : 600} 28px ${SANS}`; ctx.fillText(row.name, row.rank ? 150 : 86, y + 43);
     ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `600 24px ${SANS}`;
-    ctx.fillText(`${row.n} of ${S.target} cards · ${plural(row.misses, 'miss')}`.replace('misss', 'misses'), 560, y + 42);
+    ctx.fillText(row.text, solo ? 560 : 560, y + 42);
   });
   ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = '700 26px Arial, Helvetica, sans-serif';
   ctx.fillText('Play free at sdggames.fun/chronicles', SHARE_W / 2, H - 40);

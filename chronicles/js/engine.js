@@ -74,6 +74,25 @@ export function place(S, p, idx) {
   return res;
 }
 
+// ---- solo play: one player, scored. Every event is tried once. Right: it joins your timeline and you score. Wrong: the card is
+// discarded and you lose points. You finish when your timeline reaches `target` cards. Each clue (the theme, the verse reference)
+// you ask for on an event takes `perClue` off what a right answer on it is worth.
+export const POINTS = { right: 10, perClue: 3, wrong: -5, wrongLetter: -2 };
+export const pointsFor = (res, clues = 0) => (res.ok ? Math.max(1, POINTS.right - POINTS.perClue * clues) : res.why === 'letter' ? POINTS.wrongLetter : POINTS.wrong);
+export function newSolo({ seed = 1, target = DEFAULT_TARGET, strict = true } = {}) {
+  const S = newGame({ seed, target, strict, players: [{ name: 'You', manual: true }] });
+  S.solo = { score: 0, right: 0, wrong: 0, clues: 0, best: null };
+  return S;
+}
+// Place the card that was just read out (clues: how many of the theme and verse you looked at before placing it).
+export function soloPlace(S, idx, clues = 0) {
+  const res = place(S, 0, idx);
+  res.clues = clues; res.points = pointsFor(res, clues);
+  S.solo.score += res.points; S.solo.clues += clues;
+  if (res.ok) S.solo.right++; else S.solo.wrong++;
+  return res;
+}
+
 // Final order: the winner, then by cards on the timeline (fewest misses breaks a tie).
 export function standings(S) {
   return S.players.map((P, i) => ({ i, n: P.line.length, misses: P.misses }))

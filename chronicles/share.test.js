@@ -26,3 +26,11 @@ test('everything the share picture and social preview use exists', () => {
   for (const f of ['../assets/chronicles/web/parchment.webp', '../assets/chronicles/web/back-320.webp', '../assets/chronicles/chronicles-share.jpg']) assert.ok(fs.existsSync(new URL(f, import.meta.url)), f);
   assert.match(fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8'), /chronicles-share\.jpg/);
 });
+
+test('a solo result is described by its score', () => {
+  const S = E.newSolo({ seed: 4, target: 7 });
+  let g = 0; while (!S.over && g++ < 300) { E.deal(S); E.soloPlace(S, AI.pick(S, 0, 'steady'), 0); }
+  assert.ok(S.over);
+  assert.equal(headline(S), `I scored ${S.solo.score} points building a 7-card Bible timeline!`);
+  const m = shareMessage(S); assert.ok(m.includes('played solo') && m.includes(String(S.solo.score))); assert.equal(m.split(SHARE_URL).length, 2);
+});

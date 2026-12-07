@@ -109,3 +109,32 @@ test('deck-data.js is up to date with deck.csv (run: python3 chronicles/tools/bu
   const rows = fs.readFileSync(new URL('./deck.csv', import.meta.url), 'utf8').trim().split('\n').length - 1;
   assert.equal(rows, CARDS.length);
 });
+
+test('solo scoring: 10 for a right answer, 3 less for each clue, -5 for a miss, -2 for the right year in the wrong letter order', () => {
+  assert.deepEqual([0, 1, 2].map((c) => E.pointsFor({ ok: true }, c)), [10, 7, 4]);
+  assert.equal(E.pointsFor({ ok: false, why: 'year' }, 2), -5);
+  assert.equal(E.pointsFor({ ok: false, why: 'letter' }, 0), -2);
+});
+
+test('solo play: a right card joins your timeline and scores; a wrong one is discarded and costs points; you finish at the target', () => {
+  const S = E.newSolo({ seed: 3, target: 7 });
+  S.players[0].line = [find('Creation of the World'), find('David Defeats Goliath')];
+  E.deal(S); S.card = find('Cain Murders Abel'); S.first = S.turn = S.cur = 0;
+  let r = E.soloPlace(S, 0, 0);                                   // before Creation: wrong
+  assert.equal(r.ok, false); assert.equal(r.points, -5); assert.equal(S.players[0].line.length, 2); assert.equal(S.card, null); assert.ok(S.discard.includes(find('Cain Murders Abel')));
+  E.deal(S); S.card = find('Cain Murders Abel'); S.first = S.turn = S.cur = 0;
+  r = E.soloPlace(S, 1, 2);                                       // right, with both clues
+  assert.equal(r.ok, true); assert.equal(r.points, 4); assert.equal(S.players[0].line.length, 3);
+  assert.deepEqual(S.solo, { score: -1, right: 1, wrong: 1, clues: 2, best: null });
+  assert.equal(S.over, false);
+});
+
+test('solo games finish at every target, at both settings, and the score adds up', () => {
+  for (const target of E.TARGETS) for (const strict of [true, false]) for (const level of ['casual', 'sharp']) {
+    const S = E.newSolo({ seed: target * 7 + (strict ? 1 : 0), target, strict });
+    let sum = 0, guard = 0;
+    while (!S.over && guard++ < 400) { E.deal(S); const r = E.soloPlace(S, AI.pick(S, 0, level), guard % 3 === 0 ? 1 : 0); sum += r.points; }
+    assert.ok(S.over && S.players[0].line.length === target && S.winner === 0);
+    assert.equal(S.solo.score, sum); assert.equal(S.solo.right, target - 1); assert.equal(S.solo.right + S.solo.wrong, S.cardNo);
+  }
+});
