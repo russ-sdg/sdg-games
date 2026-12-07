@@ -74,3 +74,11 @@
 .ch-peek { --paper: #e4cfa6; --parch: url('../assets/chronicles/web/parchment.webp'); border: 0; background: transparent; padding: 0; width: min(24rem, 92vw); }
 .ch-peek::backdrop { background: rgba(0,0,0,.65); }
 .ch-peek .ch-event { max-width: none; }
+
+/* solo: the score bar */
+.ch-score { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: baseline; padding: .45rem .8rem; margin-bottom: .5rem; border-radius: .7rem; background: rgba(0,0,0,.25); font-weight: 700; }
+.ch-score .pts { font: 800 1.6rem/1 Georgia, serif; color: var(--gold); }
+.ch-score .pts.neg { color: #ff9b9b; }
+.ch-score small { font-weight: 600; color: #cfe9ee; }
+.ch-score .pop { animation: ch-pop .5s ease-out; }
+.ch-pts-note { font-weight: 800; }
