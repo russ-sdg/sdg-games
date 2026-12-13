@@ -1,6 +1,6 @@
 // Shareable result picture: a PNG of the finished game (your timeline and everyone's place), with the link to play.
-import * as E from './engine.js?v=20261215';
-import { CARDS, THEMES } from './deck-data.js?v=20261215';
+import * as E from './engine.js?v=20261216';
+import { CARDS, THEMES } from './deck-data.js?v=20261216';
 
 export const SHARE_URL = 'https://sdggames.fun/chronicles/';
 export const SHARE_W = 1200;
