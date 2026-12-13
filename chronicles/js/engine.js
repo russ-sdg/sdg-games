@@ -7,7 +7,7 @@
 // Order: BC years count down to AD years count up. Events in the same year carry a letter (1491 BC has A to Q) that puts them
 // in order. Two cards with the same year and the same letter are the same event under two themes: either goes on either side
 // of the other (a gimme). With `strict: false` the letters are ignored and any order within a year is right.
-import { CARDS } from './deck-data.js?v=20261215';
+import { CARDS } from './deck-data.js?v=20261216';
 
 export const TARGETS = [7, 10, 12], DEFAULT_TARGET = 10;
 export const card = (id) => CARDS[id];
@@ -34,10 +34,13 @@ export const slots = (line, id, strict = true) => { const r = []; for (let i = 0
 
 // players: [{ name, bot, level, manual }]. `asker`: with real people, the seat that is reading the cards out; a card stops going
 // round when it gets back to them (null online: a card goes round everyone).
-export function newGame({ seed = 1, players, target = DEFAULT_TARGET, strict = true, first = 0, asker = null }) {
-  const S = { v: 1, seed: seed >>> 0, rs: seed >>> 0, target, strict, asker, turn: first, first, cur: first, card: null, tried: [], cardNo: 0,
+// themes: which theme packs are in the deck (indexes into THEMES); null/empty means all of them.
+export function newGame({ seed = 1, players, target = DEFAULT_TARGET, strict = true, first = 0, asker = null, themes = null }) {
+  const pick = themes && themes.length ? new Set(themes) : null;
+  const S = { v: 1, seed: seed >>> 0, rs: seed >>> 0, target, strict, asker, themes: pick ? [...pick].sort((a, b) => a - b) : null, turn: first, first, cur: first, card: null, tried: [], cardNo: 0,
     players: players.map((p) => ({ ...p, manual: !!p.manual, line: [], misses: 0 })), deck: [], discard: [], over: false, winner: null };
-  S.deck = shuffle(S, CARDS.map((c) => c.id));
+  S.deck = shuffle(S, CARDS.filter((c) => !pick || pick.has(c.t)).map((c) => c.id));
+  if (S.deck.length < players.length + 1) throw new Error('not enough cards in the chosen themes');
   S.players.forEach((P) => { P.line.push(S.deck.pop()); });
   return S;
 }
@@ -79,8 +82,8 @@ export function place(S, p, idx) {
 // you ask for on an event takes `perClue` off what a right answer on it is worth.
 export const POINTS = { right: 10, perClue: 3, wrong: -5, wrongLetter: -2 };
 export const pointsFor = (res, clues = 0) => (res.ok ? Math.max(1, POINTS.right - POINTS.perClue * clues) : res.why === 'letter' ? POINTS.wrongLetter : POINTS.wrong);
-export function newSolo({ seed = 1, target = DEFAULT_TARGET, strict = true } = {}) {
-  const S = newGame({ seed, target, strict, players: [{ name: 'You', manual: true }] });
+export function newSolo({ seed = 1, target = DEFAULT_TARGET, strict = true, themes = null } = {}) {
+  const S = newGame({ seed, target, strict, themes, players: [{ name: 'You', manual: true }] });
   S.solo = { score: 0, right: 0, wrong: 0, clues: 0, best: null };
   return S;
 }

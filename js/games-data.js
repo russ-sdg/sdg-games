@@ -16,6 +16,8 @@
   const GAMES = [
     { slug: '6days', title: 'Six Days', tags: ['Card game'], art: 'sixdays', artAlt: 'The Mankind card from Six Days, with the first man among the animals', price: '19.99', online: '6days/play/', featured: true,
       blurb: 'A family card game about the six days of creation: build them together, then score for yourself.', facts: ['2\u20136 players', 'Ages 12+', '72 cards'] },
+    { slug: 'chronicles', title: 'Chronicles', tags: ['Card game'], art: 'chronicles', artAlt: 'The Chronicles card back: a map of the Bible lands with gears and a golden ribbon', price: 'Free', online: 'chronicles/',
+      blurb: 'Hear a Bible event, place it on your timeline, and be first to build ten in the right order. Play solo or against the computer.', facts: ['1\u20136 players', '10\u201320 min'] },
     { slug: 'FotS', title: 'The Fruit of the Spirit', tags: ['Card game'], art: 'fots', artAlt: 'A tree with the nine fruit of the Spirit around it', price: '19.99', online: 'FotS/play/',
       blurb: 'A take-that and give-that card game: be the first to collect all nine fruit of Galatians 5:22-23.', facts: ['Up to 4 players', 'Ages 12+', '15\u201330 min'] },
     { slug: 'fruity', title: 'Fruity', tags: ['Card game'], art: 'fruity', artAlt: 'A grid of fruit symbols', price: '12.99', online: 'fruity/play/',

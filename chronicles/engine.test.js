@@ -148,3 +148,21 @@ test('every script the page loads carries the same version as app.js, and the fi
   }
   assert.match(fs.readFileSync(new URL('../_headers', import.meta.url), 'utf8'), /\/chronicles\/\*\s+Cache-Control: no-cache/);
 });
+
+test('theme packs: the deck holds only the chosen themes (one to all, all by default)', () => {
+  const all = game();
+  assert.equal(all.themes, null);
+  assert.equal(all.deck.length + all.players.length, CARDS.length);
+  for (const pick of [[0], [2, 4], [0, 1, 2, 3, 4, 5]]) {
+    const S = game({ themes: pick });
+    const ids = [...S.deck, ...S.players.map((P) => P.line[0])];
+    assert.ok(ids.every((id) => pick.includes(CARDS[id].t)), `only themes ${pick}`);
+    assert.equal(ids.length, CARDS.filter((c) => pick.includes(c.t)).length);
+  }
+  assert.deepEqual(game({ themes: [4, 1, 4] }).themes, [1, 4]);
+  assert.equal(E.newSolo({ themes: [3] }).deck.every((id) => CARDS[id].t === 3), true);
+  // a game with one theme plays through to the end (the discard pile is reshuffled if the deck runs out)
+  const S = E.newGame({ seed: 5, themes: [0], target: 12, players: [{ name: 'a' }, { name: 'b' }, { name: 'c' }] });
+  for (let i = 0; i < 400 && !S.over; i++) { E.deal(S); while (S.card != null) E.place(S, S.cur, 0); }
+  assert.ok(S.over || S.cardNo >= 100);
+});

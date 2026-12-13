@@ -1,9 +1,9 @@
 // Chronicles: play online against 1 to 5 computer players, or solo for points. You are seat 0. A Bible event is read out (no year); the player
 // whose turn it is places it on their own timeline, and a miss passes it to the next player. This page narrates each try.
-import * as E from './engine.js?v=20261215';
-import * as AI from './ai.js?v=20261215';
-import { CARDS, THEMES } from './deck-data.js?v=20261215';
-import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js?v=20261215';
+import * as E from './engine.js?v=20261216';
+import * as AI from './ai.js?v=20261216';
+import { CARDS, THEMES } from './deck-data.js?v=20261216';
+import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js?v=20261216';
 
 const PREFS = 'sdg-chronicles-prefs-1';
 const $ = (id) => document.getElementById(id);
@@ -19,14 +19,31 @@ const themeOf = (id) => THEMES[CARDS[id].t];
 
 let S = null, token = 0, waiting = null, fresh = null;
 let hints = { theme: false, verse: false };            // what the player has asked to see about the event being tried (reset for each event)
-let prefs = Object.assign({ mode: 'vs', bots: 2, skill: 'steady', target: 10, order: 'strict' }, (() => { try { return JSON.parse(localStorage.getItem(PREFS)); } catch (e) { return null; } })() || {});
+let prefs = Object.assign({ mode: 'vs', bots: 2, skill: 'steady', target: 10, order: 'strict', themes: null }, (() => { try { return JSON.parse(localStorage.getItem(PREFS)); } catch (e) { return null; } })() || {});
 
 // ---- setup ---------------------------------------------------------------------------------------------------------------------
 $('mode').value = params.has('solo') ? 'solo' : prefs.mode; $('bot-count').value = String(prefs.bots); $('bot-skill').value = prefs.skill; $('target').value = String(prefs.target); $('order').value = prefs.order;
 const BEST = 'sdg-chronicles-best-1';
-const bestKey = () => `${S.target}-${S.strict ? 's' : 'e'}`;
+const bestKey = () => `${S.target}-${S.strict ? 's' : 'e'}${S.themes ? '-t' + S.themes.join('') : ''}`;
 const getBest = (k) => { try { return (JSON.parse(localStorage.getItem(BEST)) || {})[k] ?? null; } catch (e) { return null; } };
 const setBest = (k, v) => { try { const o = JSON.parse(localStorage.getItem(BEST)) || {}; o[k] = v; localStorage.setItem(BEST, JSON.stringify(o)); } catch (e) { /* private mode */ } };
+// Theme packs: tick the ones to play with (one to all; all by default). The last one ticked can't be unticked.
+const themeBox = $('themes');
+themeBox.innerHTML = THEMES.map((t, i) => `<label class="ch-theme" style="--tc:${t.color}"><input type="checkbox" class="form-check-input" value="${i}" checked /><span>${esc(t.name)}</span></label>`).join('');
+const themeInputs = [...themeBox.querySelectorAll('input')];
+const chosenThemes = () => { const v = themeInputs.filter((x) => x.checked).map((x) => Number(x.value)); return v.length === THEMES.length ? null : v; };
+const wantThemes = Array.isArray(prefs.themes) ? prefs.themes.filter((i) => i >= 0 && i < THEMES.length) : null;
+if (wantThemes && wantThemes.length) themeInputs.forEach((x) => { x.checked = wantThemes.includes(Number(x.value)); });
+function syncThemes(e) {
+  const on = themeInputs.filter((x) => x.checked);
+  if (!on.length && e) e.target.checked = true;
+  const n = themeInputs.filter((x) => x.checked).length, cards = CARDS.filter((c) => themeInputs[c.t].checked).length;
+  $('themes-count').textContent = n === THEMES.length ? `All ${n} themes, ${cards} events` : `${n} of ${THEMES.length} themes, ${cards} events`;
+  $('themes-all').hidden = n === THEMES.length;
+}
+themeInputs.forEach((x) => x.addEventListener('change', syncThemes));
+$('themes-all').addEventListener('click', () => { themeInputs.forEach((x) => { x.checked = true; }); syncThemes(); });
+syncThemes();
 function syncMode() {
   const solo = $('mode').value === 'solo';
   document.querySelectorAll('.vs-only').forEach((el) => { el.hidden = solo; });
@@ -39,7 +56,7 @@ function syncMode() {
 }
 $('mode').addEventListener('change', syncMode); $('target').addEventListener('change', syncMode); syncMode();
 $('start-btn').addEventListener('click', () => {
-  prefs = { mode: $('mode').value, bots: Number($('bot-count').value), skill: $('bot-skill').value, target: Number($('target').value), order: $('order').value };
+  prefs = { mode: $('mode').value, bots: Number($('bot-count').value), skill: $('bot-skill').value, target: Number($('target').value), order: $('order').value, themes: chosenThemes() };
   try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* private mode */ }
   start();
 });
@@ -52,7 +69,7 @@ function start() {
   $('scorebar').hidden = true; $('others').hidden = false; $('others-h').hidden = false;
   const seed = Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
   const players = [{ name: 'You', bot: AUTO, manual: !AUTO, level: AUTO ? 'steady' : null }, ...Array.from({ length: prefs.bots }, (_, i) => ({ name: BOTS[i], bot: true, level: prefs.skill }))];
-  S = E.newGame({ seed, players, target: prefs.target, strict: prefs.order === 'strict', first: Math.floor(Math.random() * players.length) });
+  S = E.newGame({ seed, players, target: prefs.target, strict: prefs.order === 'strict', themes: prefs.themes, first: Math.floor(Math.random() * players.length) });
   token++; waiting = null; fresh = null;
   $('log').innerHTML = '';
   if (params.has('debug')) window.ch = { S, E, CARDS };
@@ -64,7 +81,7 @@ function start() {
 // ---- solo: one player, scored ---------------------------------------------------------------------------------------------------
 function startSolo() {
   const seed = Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
-  S = E.newSolo({ seed, target: prefs.target, strict: prefs.order === 'strict' });
+  S = E.newSolo({ seed, target: prefs.target, strict: prefs.order === 'strict', themes: prefs.themes });
   S.players[0].manual = !AUTO;
   S.solo.best = getBest(bestKey());
   token++; waiting = null; fresh = null;

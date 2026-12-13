@@ -82,3 +82,10 @@
 .ch-score small { font-weight: 600; color: #cfe9ee; }
 .ch-score .pop { animation: ch-pop .5s ease-out; }
 .ch-pts-note { font-weight: 800; }
+
+/* theme pack picker on the setup card */
+.ch-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .4rem .75rem; }
+.ch-theme { display: flex; align-items: center; gap: .5rem; padding: .4rem .6rem; border: 1px solid #d9d2c0; border-left: 6px solid var(--tc); border-radius: .4rem; background: #fffdf7; cursor: pointer; margin: 0; }
+.ch-theme input { margin: 0; flex: none; }
+.ch-theme:has(input:checked) { background: #fbf3de; border-color: var(--tc); }
+.ch-theme:has(input:not(:checked)) { opacity: .6; }
