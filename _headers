@@ -86,3 +86,6 @@
 
 /chronicles/*
   Cache-Control: no-cache
+
+/journeys-of-kingdoms/play/*
+  Cache-Control: no-cache
