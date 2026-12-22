@@ -1,4 +1,5 @@
 // Draws the board as SVG (a string) for one sheet. Positions, numbers and labels all come from board-data.js.
+import { isMarked } from './engine.js';
 import { KEYS, KINGDOMS, ROUTES, PLACES, ON, RIVERS, isCrossroad, lastOf } from './board-data.js';
 
 export const VIEW = '80 178 1142 616';
@@ -43,22 +44,23 @@ function shape(k, i, big) {
   return big ? `<circle r="${R}" ${st} stroke-width="3"/>` : `<circle r="14.5" ${st} stroke-width="1.6"/>`;
 }
 
-// moves: spaces that can be chosen now. sel: the chosen one. fresh: place ids just marked. preview: place ids the chosen move would mark.
-export function boardSvg(sheet, { moves = [], sel = null, fresh = [], preview = [] } = {}) {
+// moves: spaces that can be chosen now. sel: the chosen one. before: the sheet before the latest marks (they are highlighted). after: the sheet the chosen move would leave (previewed).
+export function boardSvg(sheet, { moves = [], sel = null, before = null, after = null } = {}) {
   const at = (k, i, m) => m && m.k === k && m.i === i;
+  const x = (k, i, marked, cross) => {                            // every number has its own X, so an unfinished star on a marked crossroad stays clear
+    const ghost = !marked && after && isMarked(after, k, i), s = cross ? 12 : 16; if (!marked && !ghost) return '';
+    return `<path class="jk-x${ghost ? ' ghost' : before && !isMarked(before, k, i) ? ' fresh' : ''}" d="M${-s} ${-s} L${s} ${s} M${s} ${-s} L${-s} ${s}"/>`;
+  };
   let out = '';
   for (const [id, P] of Object.entries(PLACES)) {
-    const cross = isCrossroad(id), marked = !!sheet.marks[id], ks = Object.keys(ON[id]).filter((k) => k in KINGDOMS);
+    const cross = isCrossroad(id), ks = Object.keys(ON[id]).filter((k) => k in KINGDOMS);
     let g = cross ? `<circle r="${P.r}" fill="#fffdf6" stroke="#2b2118" stroke-width="3"/>` : '';
     for (const k of ks) {
-      const i = ON[id][k], [dx, dy] = cross ? P.at[k] : [0, 0], can = moves.some((m) => at(k, i, m)), gone = !marked && sheet.pos[k] >= i;
+      const i = ON[id][k], [dx, dy] = cross ? P.at[k] : [0, 0], can = moves.some((m) => at(k, i, m)), marked = isMarked(sheet, k, i), gone = !marked && sheet.pos[k] >= i;
       const fin = i === lastOf(k), n = ROUTES[k][i][0];
       const inner = `${shape(k, i, !cross)}<text class="jk-num" y="${fin ? (cross ? 5.5 : 7) : (cross ? 6.5 : 8)}" font-size="${fin ? (cross ? 16 : 20) : (cross ? 19 : 24)}" fill="${KINGDOMS[k].dark}">${n}</text>`;
-      g += `<g transform="translate(${dx} ${dy})" class="${gone ? 'gone' : ''}${can ? ' can' : ''}${at(k, i, sel) ? ' sel' : ''}"${can ? ` data-move="${k}:${i}" role="button" tabindex="0" aria-label="Mark ${KINGDOMS[k].name} ${n}, ${P.name}"` : ''}>${can ? `<circle class="ring" r="${cross ? 18 : R + 5}"/>` : ''}${inner}</g>`;
+      g += `<g transform="translate(${dx} ${dy})" class="${gone ? 'gone' : ''}${can ? ' can' : ''}${at(k, i, sel) ? ' sel' : ''}"${can ? ` data-move="${k}:${i}" role="button" tabindex="0" aria-label="Mark ${KINGDOMS[k].name} ${n}, ${P.name}"` : ''}>${can ? `<circle class="ring" r="${cross ? 18 : R + 5}"/>` : ''}${inner}${x(k, i, marked, cross)}</g>`;
     }
-    const s = (P.r || R) * (cross ? 0.74 : 0.8);
-    if (marked) g += `<path class="jk-x${fresh.includes(id) ? ' fresh' : ''}" d="M${-s} ${-s} L${s} ${s} M${s} ${-s} L${-s} ${s}"/>`;
-    else if (preview.includes(id)) g += `<path class="jk-x ghost" d="M${-s} ${-s} L${s} ${s} M${s} ${-s} L${-s} ${s}"/>`;
     out += `<g transform="translate(${P.x} ${P.y})">${g}</g>`;
   }
   return `<svg viewBox="${VIEW}" role="group" aria-label="Your map: four journeys across the ancient Near East">${scenery}${routes()}${Object.values(PLACES).map((P) => label(P.label, P)).join('')}${out}</svg>`;

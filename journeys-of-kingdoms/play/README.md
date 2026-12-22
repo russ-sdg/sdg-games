@@ -8,21 +8,26 @@
 - Tests: `node --test`. Balance: `node tools/sim.mjs 1000 sharp,steady,casual land` plays computer-only games and reports length, wins and points per journey.
 - `?seed=N` replays the same dice (you roll first), `?fast` removes the pauses, `?debug` exposes `window.jk`.
 
-## Crossroads: the open question
-The brief says a crossroad is marked when it is "reached or passed", and that marking it moves the other journeys there. On this board Assyria passes Nineveh, Carchemish and Jerusalem, so **one Assyria 4 completes all four journeys** (Egypt ends at Carchemish; Babylon and Persia end at Jerusalem). The setup page offers three rules (`CROSSROADS` in `engine.js`). With three sharp computer players, 2000 games each:
+## Crossroads and stars
+- **A star is marked only by rolling that journey's own number.** Marking Jerusalem with Egypt or Assyria does not finish, move or score for Persia (10) or Babylon (4), whose stars stand there; the same for Egypt (11) at Carchemish. Rolling a star does mark its crossroad for the journeys passing through. In state a star is its own mark, `marks['*persia']`.
+- **A crossroad is marked when landed on** (`land`, the default). The setup page keeps two alternatives for comparison (`CROSSROADS` in `engine.js`).
 
-| rule | median rolls | over on roll 1 | average score |
-|---|---|---|---|
-| `brief`: reached or passed (the default) | 4 | about 21% | 24 |
-| `land`: only landed on | 17 | 0% | 48 |
-| `chain`: the brief's rule, and journeys moved forward also mark what they jump | 4 | about 23% | 31 |
+With three sharp computer players, 1000 games each:
+
+| rule | median rolls | average score |
+|---|---|---|
+| `land`: only landed on (the default) | 23 | 51 |
+| `brief`: landed on or passed | 20 | 49 |
+| `chain`: also what a journey moved forward jumps over | 21 | 50 |
+
+(Before the star rule, one Assyria 4 could complete all four journeys under `brief`.)
 
 ## How the other gaps were filled
 - **Board:** numbers and spaces follow the draft board image, not the older table in the brief.
 - **Scoring:** the brief's table (1 space = 1 point, 2 = 3, 3 = 6 ...). The draft board prints it one column off (2 = 1, 3 = 3 ...); `points` in `engine.js`.
 - **Failures:** only the player who rolled can fail, by marking nothing with either choice; -5 each, as in Qwixx.
 - **The end:** the roll is always played out first, so everyone gets their choice. No bonus for completing a journey, and a completed journey stays open for the other players.
-- **Skipped crossroads:** in `brief` a journey *moved by a crossroad* does not mark the crossroads it jumps over. If one is marked later through another journey, it still counts for every journey there.
+- **Skipped crossroads:** with `brief`, a journey *moved by a crossroad* does not mark the crossroads it jumps over. If one is marked later through another journey, it still counts for every journey there.
 
 ## The computer players
-Each values a sheet as its score plus a guess at what is still ahead, and picks the move that leaves the best sheet; as the roller it plans the white and colored dice together. **casual** and **steady** add noise and the odd lapse; **sharp** does not, and in the quick rules avoids ending a game it would lose.
+Each values a sheet as its score plus a guess at what is still ahead, and picks the move that leaves the best sheet; as the roller it plans the white and colored dice together. **casual** and **steady** add noise and the odd lapse; **sharp** does not, and avoids ending a game it would lose.

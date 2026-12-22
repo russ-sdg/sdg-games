@@ -1,8 +1,8 @@
-// Computer-only games, for balance questions.   node tools/sim.mjs [games=1000] [levels=sharp,sharp,sharp] [crossroads=brief|chain|land]
+// Computer-only games, for balance questions.   node tools/sim.mjs [games=1000] [levels=sharp,sharp,sharp] [crossroads=land|brief|chain]
 import * as E from '../js/engine.js';
 import { autoRoll } from '../js/ai.js';
 import { KEYS } from '../js/board-data.js';
-const games = Number(process.argv[2]) || 1000, levels = (process.argv[3] || 'sharp,sharp,sharp').split(','), cross = process.argv[4] || 'brief';
+const games = Number(process.argv[2]) || 1000, levels = (process.argv[3] || 'sharp,sharp,sharp').split(','), cross = process.argv[4] || 'land';
 const rnd = E.rngFrom(42), med = (a) => a.sort((x, y) => x - y)[a.length >> 1];
 const rolls = [], scores = [], ends = {}, wins = levels.map(() => 0), sums = levels.map(() => 0), by = Object.fromEntries(KEYS.map((k) => [k, 0])), fin = { ...by };
 let fails = 0;

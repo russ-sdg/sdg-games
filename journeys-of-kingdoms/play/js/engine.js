@@ -19,17 +19,21 @@ export const copySheet = (s) => ({ marks: { ...s.marks }, pos: { ...s.pos }, fai
 //   pass: moving past a crossroad marks it, not only landing on it.   pull: marking one advances the other journeys there.
 //   chain: a journey pulled forward also marks the crossroads it jumped over, which can pull others, and so on.
 export const CROSSROADS = {
-  brief: { pass: true, pull: true, chain: false },      // the design brief's rule
+  brief: { pass: true, pull: true, chain: false },      // the rule first written in the design brief
   chain: { pass: true, pull: true, chain: true },       // the brief's rule, with a chain reaction
-  land:  { pass: false, pull: true, chain: false },     // only a crossroad you land on is marked
+  land:  { pass: false, pull: true, chain: false },     // only a crossroad you land on is marked (the default, chosen after the first playtest)
 };
-export function newGame({ seed, players, first = 0, cross = 'brief' }) {
+export function newGame({ seed, players, first = 0, cross = 'land' }) {
   return { seed, rolls: 0, cross, turn: first, first, phase: 'roll', dice: null, done: [], marked: false, over: false, endedBy: null,
     players: players.map((p) => ({ ...p, sheet: newSheet() })) };
 }
 
+// A journey's last space (its star) is marked only by rolling that journey's own number: marks['*egypt'] and so on.
+// The crossroad it stands on is marked separately, and marking that never finishes, moves or counts for the journey that ends there.
+export const isMarked = (sheet, k, i) => !!sheet.marks[i === lastOf(k) ? `*${k}` : ROUTES[k][i][1]];
+
 // Mark a space on a sheet. Changes the sheet; returns what happened: { marked: [place ids], pulled: [kingdoms], finished: [kingdoms] }.
-export function mark(sheet, { k, i }, cross = 'brief') {
+export function mark(sheet, { k, i }, cross = 'land') {
   const rule = CROSSROADS[cross];
   const before = { ...sheet.pos }, marked = [], queue = [];
   const put = (id) => { if (!sheet.marks[id]) { sheet.marks[id] = true; marked.push(id); if (isCrossroad(id)) queue.push(id); } };
@@ -40,13 +44,14 @@ export function mark(sheet, { k, i }, cross = 'brief') {
   };
   advance(k, i, rule.pass);
   put(ROUTES[k][i][1]);
-  while (rule.pull && queue.length) { const id = queue.shift(); for (const kk of Object.keys(ON[id])) advance(kk, ON[id][kk], rule.chain); }
+  if (i === lastOf(k)) { sheet.marks[`*${k}`] = true; if (!marked.includes(ROUTES[k][i][1])) marked.push(ROUTES[k][i][1]); }
+  while (rule.pull && queue.length) { const id = queue.shift(); for (const kk of Object.keys(ON[id])) if (ON[id][kk] !== lastOf(kk)) advance(kk, ON[id][kk], rule.chain); }
   return { marked, pulled: KEYS.filter((kk) => kk !== k && sheet.pos[kk] > before[kk]), finished: KEYS.filter((kk) => sheet.pos[kk] === lastOf(kk) && before[kk] < lastOf(kk)) };
 }
 
 export const finished = (sheet, k) => sheet.pos[k] === lastOf(k);
 export const allFinished = (sheet) => KEYS.every((k) => finished(sheet, k));
-export const count = (sheet, k) => ROUTES[k].filter(([, id]) => sheet.marks[id]).length;
+export const count = (sheet, k) => ROUTES[k].filter((_, i) => isMarked(sheet, k, i)).length;
 export function score(sheet) {
   const by = Object.fromEntries(KEYS.map((k) => [k, points(count(sheet, k))]));
   return { by, fails: -FAIL_POINTS * sheet.fails, total: KEYS.reduce((a, k) => a + by[k], 0) - FAIL_POINTS * sheet.fails };
@@ -55,7 +60,7 @@ export function score(sheet) {
 // The space with number n on journey k, if it is still ahead on this sheet.
 export function moveFor(sheet, k, n) {
   const i = ROUTES[k].findIndex(([m]) => m === n);
-  return i > sheet.pos[k] && !sheet.marks[ROUTES[k][i][1]] ? { k, i } : null;
+  return i > sheet.pos[k] && !isMarked(sheet, k, i) ? { k, i } : null;
 }
 export const whiteMoves = (sheet, dice) => KEYS.map((k) => moveFor(sheet, k, dice.w[0] + dice.w[1])).filter(Boolean);
 export function colorMoves(sheet, dice) {

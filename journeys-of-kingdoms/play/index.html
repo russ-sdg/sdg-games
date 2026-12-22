@@ -32,10 +32,10 @@
                                 <select class="form-select" id="bot-skill"><option value="casual">Casual</option><option value="steady">Steady</option><option value="sharp">Sharp</option></select></div>
                         </div>
                         <fieldset class="mb-3">
-                            <legend class="h6">When is a crossroad marked? <span class="text-muted fw-normal">(try each one)</span></legend>
-                            <label class="jk-rule"><input type="radio" name="cross" value="brief" /><span><b>Reached or passed</b><small>The rule in the design brief. Very quick: usually about 4 rolls, sometimes only 1.</small></span></label>
-                            <label class="jk-rule"><input type="radio" name="cross" value="land" /><span><b>Landed on</b><small>Passing a crossroad skips it, like any other space. Usually about 10 to 17 rolls.</small></span></label>
-                            <label class="jk-rule"><input type="radio" name="cross" value="chain" /><span><b>Chain reaction</b><small>Reached or passed, and a journey that is moved forward also marks the crossroads it jumps over. Very quick.</small></span></label>
+                            <legend class="h6">When is a crossroad marked?</legend>
+                            <label class="jk-rule"><input type="radio" name="cross" value="land" /><span><b>Landed on</b><small>Passing a crossroad skips it, like any other space.</small></span></label>
+                            <label class="jk-rule"><input type="radio" name="cross" value="brief" /><span><b>Landed on or passed</b><small>Moving past a crossroad marks it too. Games are a little shorter.</small></span></label>
+                            <label class="jk-rule"><input type="radio" name="cross" value="chain" /><span><b>Chain reaction</b><small>Landed on or passed, and a journey that is moved forward also marks the crossroads it jumps over.</small></span></label>
                         </fieldset>
                         <button type="button" class="btn btn-primary btn-lg" id="start-btn">Start the game</button>
                     </div></div>
@@ -49,6 +49,7 @@
                             <li>Then <b>the player who rolled</b> may also add one white die to one colored die and mark that total on that color&rsquo;s journey.</li>
                             <li>Always move forward, following the arrows. You may skip spaces, but you can never go back to them.</li>
                             <li>A <b>crossroad</b> is one space shared by two or more journeys. Marking it counts for all of them, and moves any journey that has not got that far up to it.</li>
+                            <li>A <b>star</b> ends a journey. Only rolling that journey&rsquo;s own number marks it: marking the crossroad it stands on with another kingdom does not.</li>
                             <li>If you rolled and marked nothing, take a <b>failure</b> (&minus;5 points).</li>
                         </ol>
                         <p>The game ends after a roll in which someone has completed all four journeys (reached every star) or has four failures. The highest score wins.</p>

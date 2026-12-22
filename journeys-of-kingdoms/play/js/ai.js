@@ -9,14 +9,14 @@ const LEVEL = {                                                    // rate: how 
   steady: { rate: 0.4, noise: 4, lapse: 0.04 },
   sharp:  { rate: 0.5, noise: 0, lapse: 0, endgame: true },
 };
-const RATE = { brief: 0.5, land: 0.45, chain: 0.6 };               // the sharp player's rate for each crossroad rule, found by trial games
-const levelFor = (S, level) => (level === 'sharp' ? { ...LEVEL.sharp, rate: RATE[S.cross], endgame: S.cross !== 'land' } : LEVEL[level]);
+const RATE = { land: 0.5, brief: 0.6, chain: 0.65 };               // the sharp player's rate for each crossroad rule, found by trial games
+const levelFor = (S, level) => (level === 'sharp' ? { ...LEVEL.sharp, rate: RATE[S.cross] } : LEVEL[level]);
 
 export function worth(sheet, rate) {
   let v = E.score(sheet).total;
   for (const k of KEYS) {
     const have = E.count(sheet, k); let ahead = 0;
-    for (let i = sheet.pos[k] + 1; i < ROUTES[k].length; i++) if (!sheet.marks[ROUTES[k][i][1]]) ahead += rate * (0.55 + 0.45 * (WAYS[ROUTES[k][i][0]] / 6));
+    for (let i = sheet.pos[k] + 1; i < ROUTES[k].length; i++) if (!E.isMarked(sheet, k, i)) ahead += rate * (0.55 + 0.45 * (WAYS[ROUTES[k][i][0]] / 6));
     v += E.points(have + ahead) - E.points(have);
   }
   return v;

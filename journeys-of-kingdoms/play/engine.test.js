@@ -48,12 +48,24 @@ test('one step or a chain reaction', () => {
   const a = E.newSheet(); E.mark(a, at('egypt', 'jerusalem'), 'brief');
   assert.deepEqual(Object.keys(a.marks), ['jerusalem']); assert.equal(a.pos.egypt, ON.jerusalem.egypt);
   const b = E.newSheet(); E.mark(b, at('egypt', 'jerusalem'), 'chain');
-  assert.ok(b.marks.carchemish && b.marks.nineveh && b.marks.babylon && b.marks.syria); assert.ok(E.finished(b, 'egypt'));
+  assert.ok(b.marks.carchemish && b.marks.nineveh && b.marks.babylon); assert.ok(!E.finished(b, 'egypt'));
 });
 
-test('known balance problem with the brief’s rule: one Assyria 4 completes all four journeys', () => {
-  const s = E.newSheet(); E.mark(s, at('assyria', 'thebes'), 'brief'); assert.ok(E.allFinished(s));
-  const t = E.newSheet(); E.mark(t, at('assyria', 'thebes'), 'land'); assert.ok(!E.allFinished(t));
+test('a star is marked only by its own number, whatever the crossroad rule', () => {
+  for (const cross of Object.keys(E.CROSSROADS)) {
+    const s = E.newSheet(); E.mark(s, at('assyria', 'thebes'), cross); assert.deepEqual(KEYS.filter((k) => E.finished(s, k)), ['assyria']);
+  }
+  const s = E.newSheet(); E.mark(s, at('egypt', 'jerusalem'), 'land');
+  assert.equal(s.pos.persia, -1); assert.equal(E.count(s, 'persia'), 0); assert.equal(E.count(s, 'assyria'), 1);   // Persia neither moves nor scores
+  assert.deepEqual(E.moveFor(s, 'persia', 10), at('persia', 'jerusalem'));                                          // and its star is still open
+  const r = E.mark(s, at('persia', 'jerusalem'), 'land');
+  assert.deepEqual(r.finished, ['persia']); assert.deepEqual(r.marked, ['jerusalem']);
+  assert.equal(E.count(s, 'persia'), 1); assert.equal(E.count(s, 'egypt'), 1); assert.ok(!E.finished(s, 'babylon'));
+});
+
+test('finishing on a crossroad still marks it for the journeys passing through', () => {
+  const s = E.newSheet(); E.mark(s, at('egypt', 'carchemish'), 'land');
+  assert.equal(s.pos.assyria, ON.carchemish.assyria); assert.equal(s.pos.babylon, ON.carchemish.babylon); assert.equal(E.count(s, 'babylon'), 1);
 });
 
 test('a roll: everyone may use the white dice, then only the roller a white and a colored die', () => {
@@ -77,7 +89,8 @@ test('only the roller fails for marking nothing, and four failures end the game'
 });
 
 test('completing all four journeys ends the game once the roll is played out', () => {
-  const S = game(); setDice(S, [2, 2], [6, 6, 6, 6]);
+  const S = game(); setDice(S, [2, 2], [6, 6, 6, 6]); const sheet = S.players[1].sheet;
+  E.mark(sheet, at('egypt', 'carchemish'), S.cross); E.mark(sheet, at('persia', 'jerusalem'), S.cross); E.mark(sheet, at('babylon', 'jerusalem'), S.cross);
   E.white(S, 0, null); E.white(S, 1, at('assyria', 'thebes')); assert.equal(S.over, false);
   E.color(S, E.colorMoves(S.players[0].sheet, S.dice)[0]); assert.equal(S.over, true); assert.equal(S.endedWho, 1);
 });
@@ -88,7 +101,7 @@ for (const cross of Object.keys(E.CROSSROADS)) test(`computer games always finis
     const S = E.newGame({ seed: g, cross, first: g % 4, players: ['casual', 'steady', 'sharp', 'steady'].map((level) => ({ name: level, level })) });
     while (!S.over) {
       const before = S.players.map((P) => ({ ...P.sheet.pos })); AI.autoRoll(S, rnd); assert.ok(S.rolls < 500);
-      S.players.forEach((P, p) => KEYS.forEach((k) => { assert.ok(P.sheet.pos[k] >= before[p][k]); ROUTES[k].forEach(([, id], i) => { if (P.sheet.marks[id]) assert.ok(P.sheet.pos[k] >= i); }); }));
+      S.players.forEach((P, p) => KEYS.forEach((k) => { assert.ok(P.sheet.pos[k] >= before[p][k]); ROUTES[k].forEach((_, i) => { if (E.isMarked(P.sheet, k, i)) assert.ok(P.sheet.pos[k] >= i); }); }));
     }
   }
 });

@@ -4,7 +4,7 @@ import * as AI from './ai.js';
 import { KEYS, KINGDOMS, ROUTES, PLACES, isCrossroad, lastOf } from './board-data.js';
 import { boardSvg } from './board.js';
 
-const PREFS = 'sdg-kingdoms-prefs-1', ME = 0, BOTS = ['Ruth', 'Silas', 'Lydia', 'Titus'];
+const PREFS = 'sdg-kingdoms-prefs-2', ME = 0, BOTS = ['Ruth', 'Silas', 'Lydia', 'Titus'];
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const FAST = params.has('fast');                       // ?fast: no pauses (for testing)
@@ -14,15 +14,15 @@ const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} a
 const place = (m) => ROUTES[m.k][m.i][1], num = (m) => ROUTES[m.k][m.i][0];
 const chip = (k, n) => `<b class="jk-chip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}">${KINGDOMS[k].name}${n ? ` ${n}` : ''}</b>`;
 
-let S = null, token = 0, ask = null, sel = null, fresh = [], news = [], status = { big: '', sub: '', mine: false };
-let prefs = { bots: 2, skill: 'steady', cross: 'brief' };
+let S = null, token = 0, ask = null, sel = null, before = null, news = [], status = { big: '', sub: '', mine: false };
+let prefs = { bots: 2, skill: 'steady', cross: 'land' };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS)) }; } catch (e) { /* no saved choices */ }
 
 // ---- setup ---------------------------------------------------------------------------------------------------------------------
 $('bot-count').value = String(prefs.bots); $('bot-skill').value = prefs.skill;
 document.querySelectorAll('[name=cross]').forEach((r) => { r.checked = r.value === prefs.cross; });
 $('start-btn').addEventListener('click', () => {
-  prefs = { bots: Number($('bot-count').value), skill: $('bot-skill').value, cross: document.querySelector('[name=cross]:checked')?.value || 'brief' };
+  prefs = { bots: Number($('bot-count').value), skill: $('bot-skill').value, cross: document.querySelector('[name=cross]:checked')?.value || 'land' };
   try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* private mode */ }
   start();
 });
@@ -35,7 +35,7 @@ function start() {
   const players = [{ name: 'You' }, ...BOTS.slice(0, prefs.bots).map((name) => ({ name, bot: true, level: prefs.skill }))];
   S = E.newGame({ seed, players, first: params.has('seed') ? 0 : Math.floor(Math.random() * n), cross: prefs.cross });
   if (params.has('debug')) window.jk = { S, E };
-  token++; ask = null; sel = null; fresh = []; news = [];
+  token++; ask = null; sel = null; before = null; news = [];
   $('log').innerHTML = ''; $('results').hidden = true;
   show('game'); run(token);
 }
@@ -48,7 +48,7 @@ async function run(tok) {
     if (mine) await wait({ kind: 'roll' }, 'Your roll', 'Roll all six dice.');
     else { say(`${who} rolls…`, ''); await sleep(1100); }
     if (!live()) return;
-    E.roll(S); news = []; fresh = [];
+    E.roll(S); news = []; before = null;
     const sum = S.dice.w[0] + S.dice.w[1];
     log(`<b>${mine ? 'You' : who}</b> rolled white ${S.dice.w.join(' + ')} = ${sum}; ${KEYS.map((k) => `${KINGDOMS[k].die} ${S.dice[k]}`).join(', ')}.`, 'roll');
 
@@ -59,7 +59,7 @@ async function run(tok) {
     if (wm.length) act = await wait({ kind: 'white', moves: wm }, `White dice: ${sum}`, `Mark a ${sum} on any one journey, or pass.${mine ? ' You can use a colored die next.' : ''}`);
     else { say(`White dice: ${sum}`, `None of your journeys can use a ${sum}.`); await sleep(1700); }
     if (!live()) return;
-    picks[ME] = act; fresh = [];
+    picks[ME] = act; before = E.copySheet(S.players[ME].sheet);
     picks.forEach((m, p) => tell(p, m, E.white(S, p, m), 'white dice'));
 
     // 2. one white and one colored die, for the roller only
@@ -92,7 +92,6 @@ function tell(p, m, r, how) {
   const extra = r.marked.filter((id) => id !== place(m)).map((id) => PLACES[id].name);
   const t = `${name} marked ${chip(m.k, num(m))} ${PLACES[place(m)].name} with ${how}${extra.length ? `, and also ${list(extra)}` : ''}.${r.finished.length ? ` Finished: ${list(r.finished.map((k) => KINGDOMS[k].name))}!` : ''}`;
   news.push(t); log(t, r.finished.length ? 'good' : '');
-  if (you) fresh.push(...r.marked);
 }
 function log(html, cls) { const li = document.createElement('li'); li.className = cls || ''; li.innerHTML = html; $('log').prepend(li); }
 
@@ -104,7 +103,7 @@ function effect(m) {
   if (r.pulled.length) out.push(`Moves ${list(r.pulled.map((k) => `${KINGDOMS[k].name} on to ${ROUTES[k][s.pos[k]][0]}`))}.`);
   if (r.finished.length) out.push(`Finishes ${list(r.finished.map((k) => KINGDOMS[k].name))}.`);
   if (E.allFinished(s)) out.push('<b>This ends the game after this roll.</b>');
-  return { text: out.join(' '), gain: E.score(s).total - E.score(me).total, marked: r.marked };
+  return { text: out.join(' '), gain: E.score(s).total - E.score(me).total, after: s };
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const die = (v, cls, name, off) => `<span class="jk-die ${cls}${off ? ' off' : ''}" role="img" aria-label="${name} die: ${v || 'not rolled'}">${Array.from({ length: 9 }, (_, i) => `<i${v && PIPS[v].includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>`;
@@ -124,7 +123,7 @@ function choices() {
 }
 function sheetCard(P, p) {
   const s = P.sheet, sc = E.score(s);
-  const strip = (k) => `<div class="jk-strip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}"><span class="nm">${KINGDOMS[k].name}</span>${ROUTES[k].map(([n, id], i) => `<i class="${s.marks[id] ? 'x' : (s.pos[k] >= i ? 'gone' : '')}${isCrossroad(id) ? ' cr' : ''}${i === lastOf(k) ? ' fin' : ''}" title="${PLACES[id].name}${s.marks[id] ? ', marked' : ''}">${n}</i>`).join('')}<b>${sc.by[k]}</b></div>`;
+  const strip = (k) => `<div class="jk-strip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}"><span class="nm">${KINGDOMS[k].name}</span>${ROUTES[k].map(([n, id], i) => `<i class="${E.isMarked(s, k, i) ? 'x' : (s.pos[k] >= i ? 'gone' : '')}${isCrossroad(id) ? ' cr' : ''}${i === lastOf(k) ? ' fin' : ''}" title="${PLACES[id].name}${E.isMarked(s, k, i) ? ', marked' : ''}">${n}</i>`).join('')}<b>${sc.by[k]}</b></div>`;
   return `<div class="jk-sheet${S.turn === p && !S.over ? ' turn' : ''}"><div class="hd"><span>${P.name}${S.turn === p && !S.over ? ' <small>rolling</small>' : ''}</span><span class="fails" role="img" aria-label="${plural(s.fails, 'failure')}">${Array.from({ length: E.MAX_FAILS }, (_, i) => `<i class="${i < s.fails ? 'on' : ''}"></i>`).join('')}</span><b>${sc.total}</b></div>${KEYS.map(strip).join('')}</div>`;
 }
 function render() {
@@ -135,7 +134,7 @@ function render() {
   const old = $('dice').firstElementChild; if (!old || old.dataset.roll !== String(S.rolls) || $('dice').dataset.ph !== S.phase + S.turn) { $('dice').innerHTML = dice(); if (old && old.dataset.roll !== String(S.rolls)) $('dice').firstElementChild.classList.add('tumble'); $('dice').dataset.ph = S.phase + S.turn; }
   $('choices').innerHTML = choices();
   $('news').innerHTML = news.map((t) => `<li>${t}</li>`).join('');
-  $('board').innerHTML = boardSvg(S.players[ME].sheet, { moves, sel, fresh, preview: sel ? effect(sel).marked : [] });
+  $('board').innerHTML = boardSvg(S.players[ME].sheet, { moves, sel, before, after: sel ? effect(sel).after : null });
   $('sheets').innerHTML = S.players.map(sheetCard).join('');
 }
 function act(el) {
