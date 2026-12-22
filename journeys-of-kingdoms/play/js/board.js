@@ -31,8 +31,9 @@ function label([lines, dx, dy, anchor], P) {
 }
 const region = (t, x, y, rot, cls = '') => `<text class="jk-reg ${cls}" text-anchor="middle" transform="translate(${x} ${y}) rotate(${rot})">${t}</text>`;
 
-const scenery = `<image href="assets/basemap.webp" x="0" y="0" width="1248" height="832"/>
-  <g fill="none" stroke="#5f93a6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".85">${RIVERS.map((d) => `<path d="${d}"/>`).join('')}</g>
+export const BASEMAP = 'assets/basemap.webp';
+const art = `<image href="${BASEMAP}" x="0" y="0" width="1248" height="832"/>`;
+const scenery = `<g fill="none" stroke="#5f93a6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".85">${RIVERS.map((d) => `<path d="${d}"/>`).join('')}</g>
   <ellipse cx="480" cy="436" rx="3.2" ry="5" fill="#a9cbd6" stroke="#5f93a6"/><ellipse cx="477" cy="505" rx="4" ry="12" fill="#a9cbd6" stroke="#5f93a6"/>
   ${region('Taurus Mountains', 478, 222, -36, 'mt')}${region('Zagros Mountains', 966, 330, 41, 'mt')}${region('BABYLONIA', 951, 515, 17)}${region('Nile', 262, 742, 52, 'rv')}${region('Euphrates', 700, 361, 24, 'rv')}${region('Tigris', 795, 335, 72, 'rv')}`;
 
@@ -45,13 +46,14 @@ function shape(k, i, big) {
 }
 
 // moves: spaces that can be chosen now. sel: the chosen one. before: the sheet before the latest marks (they are highlighted). after: the sheet the chosen move would leave (previewed).
-export function boardSvg(sheet, { moves = [], sel = null, before = null, after = null } = {}) {
+// While there is something to choose the map is dimmed and the spaces you can mark are drawn above the shade. bare: leave out the map picture (for the share image).
+export function boardSvg(sheet, { moves = [], sel = null, before = null, after = null, bare = false } = {}) {
   const at = (k, i, m) => m && m.k === k && m.i === i;
   const x = (k, i, marked, cross) => {                            // every number has its own X, so an unfinished star on a marked crossroad stays clear
     const ghost = !marked && after && isMarked(after, k, i), s = cross ? 12 : 16; if (!marked && !ghost) return '';
     return `<path class="jk-x${ghost ? ' ghost' : before && !isMarked(before, k, i) ? ' fresh' : ''}" d="M${-s} ${-s} L${s} ${s} M${s} ${-s} L${-s} ${s}"/>`;
   };
-  let out = '';
+  let out = '', top = '';
   for (const [id, P] of Object.entries(PLACES)) {
     const cross = isCrossroad(id), ks = Object.keys(ON[id]).filter((k) => k in KINGDOMS);
     let g = cross ? `<circle r="${P.r}" fill="#fffdf6" stroke="#2b2118" stroke-width="3"/>` : '';
@@ -59,9 +61,11 @@ export function boardSvg(sheet, { moves = [], sel = null, before = null, after =
       const i = ON[id][k], [dx, dy] = cross ? P.at[k] : [0, 0], can = moves.some((m) => at(k, i, m)), marked = isMarked(sheet, k, i), gone = !marked && sheet.pos[k] >= i;
       const fin = i === lastOf(k), n = ROUTES[k][i][0];
       const inner = `${shape(k, i, !cross)}<text class="jk-num" y="${fin ? (cross ? 5.5 : 7) : (cross ? 6.5 : 8)}" font-size="${fin ? (cross ? 16 : 20) : (cross ? 19 : 24)}" fill="${KINGDOMS[k].dark}">${n}</text>`;
-      g += `<g transform="translate(${dx} ${dy})" class="${gone ? 'gone' : ''}${can ? ' can' : ''}${at(k, i, sel) ? ' sel' : ''}"${can ? ` data-move="${k}:${i}" role="button" tabindex="0" aria-label="Mark ${KINGDOMS[k].name} ${n}, ${P.name}"` : ''}>${can ? `<circle class="ring" r="${cross ? 18 : R + 5}"/>` : ''}${inner}${x(k, i, marked, cross)}</g>`;
+      const mk = x(k, i, marked, cross), r = cross ? 20 : R + 5;
+      if (can) top += `<g transform="translate(${P.x + dx} ${P.y + dy})" class="can${at(k, i, sel) ? ' sel' : ''}" data-move="${k}:${i}" role="button" tabindex="0" aria-label="Mark ${KINGDOMS[k].name} ${n}, ${P.name}"><circle class="glow" r="${r + 5}"/><circle class="ring" r="${r}"/>${inner}${mk}</g>`;
+      else { g += `<g transform="translate(${dx} ${dy})"${gone ? ' class="gone"' : ''}>${inner}${mk}</g>`; if (mk && !marked) top += `<g transform="translate(${P.x + dx} ${P.y + dy})">${inner}${mk}</g>`; }
     }
     out += `<g transform="translate(${P.x} ${P.y})">${g}</g>`;
   }
-  return `<svg viewBox="${VIEW}" role="group" aria-label="Your map: four journeys across the ancient Near East">${scenery}${routes()}${Object.values(PLACES).map((P) => label(P.label, P)).join('')}${out}</svg>`;
+  return `<svg viewBox="${VIEW}" role="group" aria-label="Your map: four journeys across the ancient Near East">${bare ? '' : art}${scenery}${routes()}${Object.values(PLACES).map((P) => label(P.label, P)).join('')}${out}${moves.length ? `<rect class="jk-shade" x="80" y="178" width="1142" height="616"/>${top}` : ''}</svg>`;
 }

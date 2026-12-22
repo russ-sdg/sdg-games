@@ -26,9 +26,12 @@
 .jk-num { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; text-anchor: middle; font-variant-numeric: lining-nums; }
 #board .gone { opacity: .32; }
 #board .can { cursor: pointer; outline: none; }
-#board .ring { fill: var(--gold); opacity: .9; animation: jk-pulse 1.3s ease-in-out infinite; }
-#board .can:focus-visible .ring, #board .sel .ring { fill: #ff7a00; opacity: 1; animation: none; }
-@keyframes jk-pulse { 50% { opacity: .35; } }
+.jk-shade { fill: #1b120b; opacity: .5; pointer-events: none; }
+#board .ring { fill: #fff; stroke: #fff; stroke-width: 3; }
+#board .glow { fill: none; stroke: #ffd21f; stroke-width: 6; animation: jk-pulse 1.2s ease-in-out infinite; }
+#board .can:focus-visible .glow, #board .can:hover .glow { stroke: #ff9d2e; animation: none; }
+#board .sel .glow { stroke: #ff6a00; stroke-width: 8; animation: none; }
+@keyframes jk-pulse { 50% { stroke-width: 13; opacity: .55; } }
 .jk-x { fill: none; stroke: #1d1712; stroke-width: 5.5; stroke-linecap: round; opacity: .86; pointer-events: none; }
 .jk-x.fresh { stroke: #7a0f7a; stroke-width: 7; }
 .jk-x.ghost { opacity: .38; stroke-dasharray: 6 8; }
@@ -71,6 +74,7 @@
 .jk-strip i.gone { opacity: .3; } .jk-strip i.x { background: linear-gradient(45deg, transparent 44%, rgba(255,255,255,.9) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--c) 44%, rgba(255,255,255,.9) 44% 56%, var(--c) 56%); color: transparent; }
 
 #results { background: #fbf2da; color: var(--ink); border-radius: .6rem; padding: .8rem; margin-bottom: .7rem; }
+#share-img { display: block; max-width: min(100%, 34rem); }
 #results table { white-space: nowrap; --bs-table-bg: transparent; margin-bottom: .6rem; } #results tr.me { font-weight: 700; } #results small { color: #7a6646; }
-@media (prefers-reduced-motion: reduce) { #board .ring, .tumble .jk-die { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #board .glow, .tumble .jk-die { animation: none; } }
 @media (max-width: 480px) { .jk-lab { font-size: 13px; } .jk-die { width: 2.35rem; height: 2.35rem; } }

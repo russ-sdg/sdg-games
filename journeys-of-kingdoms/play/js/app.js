@@ -3,6 +3,7 @@ import * as E from './engine.js';
 import * as AI from './ai.js';
 import { KEYS, KINGDOMS, ROUTES, PLACES, isCrossroad, lastOf } from './board-data.js';
 import { boardSvg } from './board.js';
+import { drawShareImage, canvasToBlob, nativeShareData, shareMessage } from './share.js';
 
 const PREFS = 'sdg-kingdoms-prefs-2', ME = 0, BOTS = ['Ruth', 'Silas', 'Lydia', 'Titus'];
 const $ = (id) => document.getElementById(id);
@@ -153,5 +154,24 @@ function finish() {
   const why = S.endedBy === 'journeys' ? `${who} completed all four journeys` : `${who} took ${E.MAX_FAILS} failures`;
   say(you.rank === 1 ? (win.length > 1 ? 'A shared victory!' : 'You win!') : `${list(win.map((r) => r.name))} ${win.length > 1 ? 'win' : 'wins'}`, `${why}, after ${plural(S.rolls, 'roll')}.`);
   $('result-table').innerHTML = `<thead><tr><th scope="col">Player</th><th scope="col">Total</th>${KEYS.map((k) => `<th scope="col">${chip(k)}</th>`).join('')}<th scope="col">Failures</th></tr></thead><tbody>${st.map((r) => `<tr class="${r.i === ME ? 'me' : ''}"><th scope="row">${r.rank}. ${r.name}</th><td><b>${r.total}</b></td>${KEYS.map((k) => `<td>${r.by[k]} <small>(${E.count(sheet(r), k)}${E.finished(sheet(r), k) ? '★' : ''})</small></td>`).join('')}<td>${r.fails || 0}</td></tr>`).join('')}</tbody>`;
+  mountShare(structuredClone(S));
   $('results').hidden = false; $('results').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// Share the result as a picture: the share sheet where the browser offers it, plus a download and copyable text (which has the link).
+// Inside another page's frame (such as a preview) sharing and downloading are blocked, so only the picture and the text are offered.
+async function mountShare(snap) {
+  const framed = window.self !== window.top, nat = $('share-native'), dl = $('share-dl'), im = $('share-img'), msg = $('share-msg'), tok = token;
+  nat.hidden = true; dl.hidden = framed; dl.disabled = true; im.hidden = true; msg.textContent = 'Drawing your result picture…';
+  $('share-copy').onclick = async () => { try { await navigator.clipboard.writeText(shareMessage(snap)); msg.textContent = 'Copied. Paste it anywhere.'; } catch (e) { msg.textContent = shareMessage(snap); } };
+  try {
+    const blob = await canvasToBlob(await drawShareImage(document.createElement('canvas'), snap));
+    if (tok !== token) return;                                     // a new game has started
+    if (im.src) URL.revokeObjectURL(im.src);
+    im.src = URL.createObjectURL(blob); im.hidden = false; msg.textContent = framed ? 'To keep the picture, press and hold it (or right-click) and choose Save or Copy.' : '';
+    dl.disabled = false; dl.onclick = () => { const a = document.createElement('a'); a.href = im.src; a.download = 'journeys-of-kingdoms.png'; a.click(); };
+    const file = new File([blob], 'journeys-of-kingdoms.png', { type: 'image/png' });
+    nat.hidden = framed || !(navigator.canShare && navigator.canShare({ files: [file] }));
+    nat.onclick = async () => { try { await navigator.share(nativeShareData(file, snap)); } catch (e) { /* cancelled */ } };
+  } catch (e) { msg.textContent = 'The picture could not be drawn, but you can still copy the text.'; }
 }
