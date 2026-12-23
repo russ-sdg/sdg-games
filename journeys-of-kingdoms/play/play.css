@@ -70,8 +70,9 @@
 .jk-strip { display: flex; align-items: center; gap: .15rem; padding: .1rem 0; }
 .jk-strip .nm { width: 3.6rem; font-size: .72rem; font-weight: 700; color: var(--c); } .jk-strip > b { margin-left: auto; font-size: .85rem; color: var(--c); }
 .jk-strip i { width: 1.5rem; height: 1.3rem; font: 700 .76rem/1.15rem Georgia, serif; text-align: center; border: 1.5px solid var(--b); background: var(--l); color: var(--c); border-radius: .3rem; }
-.jk-strip i.cr { border-color: #2b2118; } .jk-strip i.fin::after { content: '★'; font-size: .55rem; vertical-align: top; }
-.jk-strip i.gone { opacity: .3; } .jk-strip i.x { background: linear-gradient(45deg, transparent 44%, rgba(255,255,255,.9) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--c) 44%, rgba(255,255,255,.9) 44% 56%, var(--c) 56%); color: transparent; }
+/* a crossroad: a bold box, with a light line inside so it still shows around an X */
+.jk-strip i.cr { height: 1.5rem; border: 3px solid #1d1712; border-radius: .15rem; line-height: 1.12rem; box-shadow: inset 0 0 0 1px #fffdf6; } .jk-strip i.fin { width: 2.05rem; white-space: nowrap; } .jk-strip i.fin::after { content: '★'; font-size: .55rem; vertical-align: top; }
+.jk-strip i.gone { opacity: .3; } .jk-strip i.cr.gone { opacity: .42; } .jk-strip i.x { background: linear-gradient(45deg, transparent 44%, rgba(255,255,255,.9) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--c) 44%, rgba(255,255,255,.9) 44% 56%, var(--c) 56%); color: transparent; }
 
 #results { background: #fbf2da; color: var(--ink); border-radius: .6rem; padding: .8rem; margin-bottom: .7rem; }
 #share-img { display: block; max-width: min(100%, 34rem); }

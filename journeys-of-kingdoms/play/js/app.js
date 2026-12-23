@@ -124,7 +124,7 @@ function choices() {
 }
 function sheetCard(P, p) {
   const s = P.sheet, sc = E.score(s);
-  const strip = (k) => `<div class="jk-strip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}"><span class="nm">${KINGDOMS[k].name}</span>${ROUTES[k].map(([n, id], i) => `<i class="${E.isMarked(s, k, i) ? 'x' : (s.pos[k] >= i ? 'gone' : '')}${isCrossroad(id) ? ' cr' : ''}${i === lastOf(k) ? ' fin' : ''}" title="${PLACES[id].name}${E.isMarked(s, k, i) ? ', marked' : ''}">${n}</i>`).join('')}<b>${sc.by[k]}</b></div>`;
+  const strip = (k) => `<div class="jk-strip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}"><span class="nm">${KINGDOMS[k].name}</span>${ROUTES[k].map(([n, id], i) => `<i class="${E.isMarked(s, k, i) ? 'x' : (s.pos[k] >= i ? 'gone' : '')}${isCrossroad(id) ? ' cr' : ''}${i === lastOf(k) ? ' fin' : ''}" title="${PLACES[id].name}${isCrossroad(id) ? ' (crossroad)' : ''}${E.isMarked(s, k, i) ? ', marked' : ''}">${n}</i>`).join('')}<b>${sc.by[k]}</b></div>`;
   return `<div class="jk-sheet${S.turn === p && !S.over ? ' turn' : ''}"><div class="hd"><span>${P.name}${S.turn === p && !S.over ? ' <small>rolling</small>' : ''}</span><span class="fails" role="img" aria-label="${plural(s.fails, 'failure')}">${Array.from({ length: E.MAX_FAILS }, (_, i) => `<i class="${i < s.fails ? 'on' : ''}"></i>`).join('')}</span><b>${sc.total}</b></div>${KEYS.map(strip).join('')}</div>`;
 }
 function render() {
