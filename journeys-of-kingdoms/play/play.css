@@ -68,7 +68,7 @@
 .jk-sheet .hd { display: flex; align-items: center; gap: .5rem; font-weight: 700; margin-bottom: .25rem; } .jk-sheet .hd > span:first-child { flex: 1; } .jk-sheet .hd small { font-weight: 500; color: #7a6646; } .jk-sheet .hd > b { font: 700 1.3rem/1 Georgia, serif; min-width: 2rem; text-align: right; }
 .fails i { display: inline-block; width: .8rem; height: .8rem; border: 1.5px solid #8a1c1c; border-radius: .15rem; margin-left: .15rem; } .fails i.on { background: #8a1c1c; }
 .jk-strip { display: flex; align-items: center; gap: .15rem; padding: .1rem 0; }
-.jk-strip .nm { width: 3.6rem; font-size: .72rem; font-weight: 700; color: var(--c); } .jk-strip > b { margin-left: auto; font-size: .85rem; color: var(--c); }
+.jk-strip .nm { flex: none; width: 3.2rem; font-size: .72rem; font-weight: 700; color: var(--c); } .jk-strip > b { margin-left: auto; padding-left: .45rem; font-size: .85rem; color: var(--c); }
 .jk-strip i { flex: 0 1 1.38rem; min-width: 0; height: 1.3rem; font: 700 .76rem/1.15rem Georgia, serif; text-align: center; border: 1.5px solid var(--b); background: var(--l); color: var(--c); border-radius: .3rem; }
 /* a crossroad: a bold box, with a light line inside so it still shows around an X */
 .jk-strip i.cr { height: 1.5rem; border: 3px solid #1d1712; border-radius: .15rem; line-height: 1.12rem; box-shadow: inset 0 0 0 1px #fffdf6; } .jk-strip i.fin { flex-basis: 2.05rem; white-space: nowrap; } .jk-strip i.fin::after { content: '★'; font-size: .55rem; vertical-align: top; }
