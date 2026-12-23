@@ -12,10 +12,11 @@ const LEVEL = {                                                    // rate: how 
 const RATE = { land: 0.5, brief: 0.6, chain: 0.65 };               // the sharp player's rate for each crossroad rule, found by trial games
 const levelFor = (S, level) => (level === 'sharp' ? { ...LEVEL.sharp, rate: RATE[S.cross] } : LEVEL[level]);
 
-export function worth(sheet, rate) {
+export function worth(sheet, rate, S) {
   let v = E.score(sheet).total;
   for (const k of KEYS) {
     const have = E.count(sheet, k); let ahead = 0;
+    if (!E.finished(sheet, k) && E.firstOpen(S, k)) v += E.FIRST_POINTS * (0.22 + 0.15 * sheet.pos[k] / (ROUTES[k].length - 1));   // a fair chance of being first there
     for (let i = sheet.pos[k] + 1; i < ROUTES[k].length; i++) if (!E.isMarked(sheet, k, i)) ahead += rate * (0.55 + 0.45 * (WAYS[ROUTES[k][i][0]] / 6));
     v += E.points(have + ahead) - E.points(have);
   }
@@ -23,14 +24,14 @@ export function worth(sheet, rate) {
 }
 
 function value(S, p, sheet, L, rnd) {
-  let v = worth(sheet, L.rate) + (rnd() - 0.5) * 2 * L.noise;
+  let v = worth(sheet, L.rate, S) + (rnd() - 0.5) * 2 * L.noise;
   if (L.endgame && (E.allFinished(sheet) || sheet.fails >= E.MAX_FAILS)) {   // this would end the game: good only if it wins
     const best = Math.max(...S.players.filter((_, i) => i !== p).map((q) => E.score(q.sheet).total));
     v += E.score(sheet).total > best ? 60 : -60;
   }
   return v;
 }
-const after = (S, sheet, m) => { const s = E.copySheet(sheet); if (m) E.mark(s, m, S.cross); return s; };
+const after = (S, sheet, m) => E.preview(S, sheet, m).sheet;
 function best(options) { return options.reduce((a, b) => (b.v > a.v ? b : a)).m; }
 
 export function pickColor(S, p, level, rnd = Math.random) {

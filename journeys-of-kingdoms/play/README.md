@@ -12,7 +12,7 @@
 - **A star is marked only by rolling that journey's own number.** Marking Jerusalem with Egypt or Assyria does not finish, move or score for Persia (10) or Babylon (4), whose stars stand there; the same for Egypt (11) at Carchemish. Rolling a star does mark its crossroad for the journeys passing through. In state a star is its own mark, `marks['*persia']`.
 - **A crossroad is marked when landed on** (`land`, the default). The setup page keeps two alternatives for comparison (`CROSSROADS` in `engine.js`).
 
-With three sharp computer players, 1000 games each:
+With three sharp computer players, 1000 games each, without the first-to-finish bonus (which shortens `land` games to about 20 rolls):
 
 | rule | median rolls | average score |
 |---|---|---|
@@ -26,7 +26,7 @@ With three sharp computer players, 1000 games each:
 - **Board:** numbers and spaces follow the draft board image, not the older table in the brief.
 - **Scoring:** the brief's table (1 space = 1 point, 2 = 3, 3 = 6 ...). The draft board prints it one column off (2 = 1, 3 = 3 ...); `points` in `engine.js`.
 - **Failures:** only the player who rolled can fail, by marking nothing with either choice; -5 each, as in Qwixx.
-- **The end:** the roll is always played out first, so everyone gets their choice. No bonus for completing a journey, and a completed journey stays open for the other players.
+- **The end:** the roll is always played out first, so everyone gets their choice. The first to complete a journey earns 5 points (`FIRST_POINTS`; a setup option, on by default); players who do it on the same white dice all earn it, but a colored die later in that roll is too late. A completed journey stays open for the other players.
 - **Skipped crossroads:** with `brief`, a journey *moved by a crossroad* does not mark the crossroads it jumps over. If one is marked later through another journey, it still counts for every journey there.
 
 ## The computer players

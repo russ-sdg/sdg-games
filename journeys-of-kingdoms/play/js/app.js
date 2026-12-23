@@ -16,14 +16,14 @@ const place = (m) => ROUTES[m.k][m.i][1], num = (m) => ROUTES[m.k][m.i][0];
 const chip = (k, n) => `<b class="jk-chip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}">${KINGDOMS[k].name}${n ? ` ${n}` : ''}</b>`;
 
 let S = null, token = 0, ask = null, sel = null, before = null, news = [], status = { big: '', sub: '', mine: false };
-let prefs = { bots: 2, skill: 'steady', cross: 'land' };
+let prefs = { bots: 2, skill: 'steady', cross: 'land', bonus: true };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS)) }; } catch (e) { /* no saved choices */ }
 
 // ---- setup ---------------------------------------------------------------------------------------------------------------------
-$('bot-count').value = String(prefs.bots); $('bot-skill').value = prefs.skill;
+$('bot-count').value = String(prefs.bots); $('bot-skill').value = prefs.skill; $('bonus').checked = prefs.bonus;
 document.querySelectorAll('[name=cross]').forEach((r) => { r.checked = r.value === prefs.cross; });
 $('start-btn').addEventListener('click', () => {
-  prefs = { bots: Number($('bot-count').value), skill: $('bot-skill').value, cross: document.querySelector('[name=cross]:checked')?.value || 'land' };
+  prefs = { bots: Number($('bot-count').value), skill: $('bot-skill').value, cross: document.querySelector('[name=cross]:checked')?.value || 'land', bonus: $('bonus').checked };
   try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* private mode */ }
   start();
 });
@@ -34,7 +34,7 @@ function show(w) { $('setup').hidden = w !== 'setup'; $('game').hidden = w !== '
 function start() {
   const n = prefs.bots + 1, seed = Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
   const players = [{ name: 'You' }, ...BOTS.slice(0, prefs.bots).map((name) => ({ name, bot: true, level: prefs.skill }))];
-  S = E.newGame({ seed, players, first: params.has('seed') ? 0 : Math.floor(Math.random() * n), cross: prefs.cross });
+  S = E.newGame({ seed, players, first: params.has('seed') ? 0 : Math.floor(Math.random() * n), cross: prefs.cross, bonus: prefs.bonus });
   if (params.has('debug')) window.jk = { S, E };
   token++; ask = null; sel = null; before = null; news = [];
   $('log').innerHTML = ''; $('results').hidden = true;
@@ -62,6 +62,7 @@ async function run(tok) {
     if (!live()) return;
     picks[ME] = act; before = E.copySheet(S.players[ME].sheet);
     picks.forEach((m, p) => tell(p, m, E.white(S, p, m), 'white dice'));
+    firsts();
 
     // 2. one white and one colored die, for the roller only
     let cm = null;
@@ -74,6 +75,7 @@ async function run(tok) {
     if (!live()) return;
     const roller = S.turn, r = E.color(S, cm);
     if (cm) tell(roller, cm, r.result, 'a colored die');
+    firsts();
     if (r.failed) { const t = `<b>${S.players[roller].name}</b> marked nothing: a failure (−${E.FAIL_POINTS}).`; news.push(t); log(t, 'bad'); }
     render(); await sleep(500);
   }
@@ -94,15 +96,19 @@ function tell(p, m, r, how) {
   const t = `${name} marked ${chip(m.k, num(m))} ${PLACES[place(m)].name} with ${how}${extra.length ? `, and also ${list(extra)}` : ''}.${r.finished.length ? ` Finished: ${list(r.finished.map((k) => KINGDOMS[k].name))}!` : ''}`;
   news.push(t); log(t, r.finished.length ? 'good' : '');
 }
+function firsts() {
+  S.awards.forEach(({ k, who }) => { const t = `<b>${list(who.map((p) => S.players[p].name))}</b>: first to complete ${chip(k)}, +${E.FIRST_POINTS}!`; news.push(t); log(t, 'good'); });
+}
 function log(html, cls) { const li = document.createElement('li'); li.className = cls || ''; li.innerHTML = html; $('log').prepend(li); }
 
 // ---- drawing -------------------------------------------------------------------------------------------------------------------
 // What choosing this move would do to your sheet, in words.
 function effect(m) {
-  const me = S.players[ME].sheet, s = E.copySheet(me), r = E.mark(s, m, S.cross), out = [];
+  const me = S.players[ME].sheet, { sheet: s, result: r } = E.preview(S, me, m), out = [];
   out.push(`Marks ${list(r.marked.map((id) => PLACES[id].name))}.`);
   if (r.pulled.length) out.push(`Moves ${list(r.pulled.map((k) => `${KINGDOMS[k].name} on to ${ROUTES[k][s.pos[k]][0]}`))}.`);
   if (r.finished.length) out.push(`Finishes ${list(r.finished.map((k) => KINGDOMS[k].name))}.`);
+  const f = r.finished.filter((k) => s.first[k]); if (f.length) out.push(`First to finish: +${E.FIRST_POINTS * f.length}.`);
   if (E.allFinished(s)) out.push('<b>This ends the game after this roll.</b>');
   return { text: out.join(' '), gain: E.score(s).total - E.score(me).total, after: s };
 }
@@ -122,9 +128,10 @@ function choices() {
     <p class="jk-fx" aria-live="polite">${fx ? fx.text : 'Tap a choice here or a glowing space on the map to see what it does.'}</p>
     <div class="d-flex gap-2"><button type="button" class="btn btn-warning flex-fill" data-act="mark"${sel ? '' : ' disabled'}>${sel ? `Mark ${KINGDOMS[sel.k].name} ${num(sel)}` : 'Mark it'}</button><button type="button" class="btn btn-outline-light" data-act="pass">${pass}</button></div>`;
 }
+const firstTag = (s, k) => { const st = s.first[k] ? 'won' : S.firsts[k] ? 'lost' : 'open'; return `<u class="${st}" title="First to complete ${KINGDOMS[k].name}: ${{ won: 'earned', lost: 'taken by another player', open: 'still open' }[st]}">+${E.FIRST_POINTS}</u>`; };
 function sheetCard(P, p) {
   const s = P.sheet, sc = E.score(s);
-  const strip = (k) => `<div class="jk-strip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}"><span class="nm">${KINGDOMS[k].name}</span>${ROUTES[k].map(([n, id], i) => `<i class="${E.isMarked(s, k, i) ? 'x' : (s.pos[k] >= i ? 'gone' : '')}${isCrossroad(id) ? ' cr' : ''}${i === lastOf(k) ? ' fin' : ''}" title="${PLACES[id].name}${isCrossroad(id) ? ' (crossroad)' : ''}${E.isMarked(s, k, i) ? ', marked' : ''}">${n}</i>`).join('')}<b>${sc.by[k]}</b></div>`;
+  const strip = (k) => `<div class="jk-strip" style="--c:${KINGDOMS[k].dark};--l:${KINGDOMS[k].light};--b:${KINGDOMS[k].color}"><span class="nm">${KINGDOMS[k].name}</span>${ROUTES[k].map(([n, id], i) => `<i class="${E.isMarked(s, k, i) ? 'x' : (s.pos[k] >= i ? 'gone' : '')}${isCrossroad(id) ? ' cr' : ''}${i === lastOf(k) ? ' fin' : ''}" title="${PLACES[id].name}${isCrossroad(id) ? ' (crossroad)' : ''}${E.isMarked(s, k, i) ? ', marked' : ''}">${n}</i>`).join('')}${S.bonus ? firstTag(s, k) : ''}<b>${sc.by[k]}</b></div>`;
   return `<div class="jk-sheet${S.turn === p && !S.over ? ' turn' : ''}"><div class="hd"><span>${P.name}${S.turn === p && !S.over ? ' <small>rolling</small>' : ''}</span><span class="fails" role="img" aria-label="${plural(s.fails, 'failure')}">${Array.from({ length: E.MAX_FAILS }, (_, i) => `<i class="${i < s.fails ? 'on' : ''}"></i>`).join('')}</span><b>${sc.total}</b></div>${KEYS.map(strip).join('')}</div>`;
 }
 function render() {
@@ -153,7 +160,7 @@ function finish() {
   const who = S.players[S.endedWho].name, sheet = (r) => S.players[r.i].sheet;
   const why = S.endedBy === 'journeys' ? `${who} completed all four journeys` : `${who} took ${E.MAX_FAILS} failures`;
   say(you.rank === 1 ? (win.length > 1 ? 'A shared victory!' : 'You win!') : `${list(win.map((r) => r.name))} ${win.length > 1 ? 'win' : 'wins'}`, `${why}, after ${plural(S.rolls, 'roll')}.`);
-  $('result-table').innerHTML = `<thead><tr><th scope="col">Player</th><th scope="col">Total</th>${KEYS.map((k) => `<th scope="col">${chip(k)}</th>`).join('')}<th scope="col">Failures</th></tr></thead><tbody>${st.map((r) => `<tr class="${r.i === ME ? 'me' : ''}"><th scope="row">${r.rank}. ${r.name}</th><td><b>${r.total}</b></td>${KEYS.map((k) => `<td>${r.by[k]} <small>(${E.count(sheet(r), k)}${E.finished(sheet(r), k) ? '★' : ''})</small></td>`).join('')}<td>${r.fails || 0}</td></tr>`).join('')}</tbody>`;
+  $('result-table').innerHTML = `<thead><tr><th scope="col">Player</th><th scope="col">Total</th>${KEYS.map((k) => `<th scope="col">${chip(k)}</th>`).join('')}${S.bonus ? '<th scope="col">First</th>' : ''}<th scope="col">Failures</th></tr></thead><tbody>${st.map((r) => `<tr class="${r.i === ME ? 'me' : ''}"><th scope="row">${r.rank}. ${r.name}</th><td><b>${r.total}</b></td>${KEYS.map((k) => `<td>${r.by[k]} <small>(${E.count(sheet(r), k)}${E.finished(sheet(r), k) ? '★' : ''})</small></td>`).join('')}${S.bonus ? `<td>${r.first}</td>` : ''}<td>${r.fails || 0}</td></tr>`).join('')}</tbody>`;
   mountShare(structuredClone(S));
   $('results').hidden = false; $('results').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }

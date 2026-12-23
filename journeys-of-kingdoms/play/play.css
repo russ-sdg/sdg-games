@@ -62,16 +62,19 @@
 .jk-log .roll { color: #d8c49a; list-style: none; margin-left: -1rem; padding-top: .3rem; } .jk-log .bad { color: #ffb3a6; } .jk-log .good { color: #a9e3b2; }
 
 /* everyone's sheets as strips */
-#sheets { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-content: start; }
+#sheets { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19.5rem), 1fr)); align-content: start; }
 .jk-sheet { background: #fbf2da; color: var(--ink); border-radius: .55rem; padding: .4rem .5rem; border: 3px solid transparent; }
 .jk-sheet.turn { border-color: var(--gold); }
 .jk-sheet .hd { display: flex; align-items: center; gap: .5rem; font-weight: 700; margin-bottom: .25rem; } .jk-sheet .hd > span:first-child { flex: 1; } .jk-sheet .hd small { font-weight: 500; color: #7a6646; } .jk-sheet .hd > b { font: 700 1.3rem/1 Georgia, serif; min-width: 2rem; text-align: right; }
 .fails i { display: inline-block; width: .8rem; height: .8rem; border: 1.5px solid #8a1c1c; border-radius: .15rem; margin-left: .15rem; } .fails i.on { background: #8a1c1c; }
 .jk-strip { display: flex; align-items: center; gap: .15rem; padding: .1rem 0; }
 .jk-strip .nm { width: 3.6rem; font-size: .72rem; font-weight: 700; color: var(--c); } .jk-strip > b { margin-left: auto; font-size: .85rem; color: var(--c); }
-.jk-strip i { width: 1.5rem; height: 1.3rem; font: 700 .76rem/1.15rem Georgia, serif; text-align: center; border: 1.5px solid var(--b); background: var(--l); color: var(--c); border-radius: .3rem; }
+.jk-strip i { flex: 0 1 1.38rem; min-width: 0; height: 1.3rem; font: 700 .76rem/1.15rem Georgia, serif; text-align: center; border: 1.5px solid var(--b); background: var(--l); color: var(--c); border-radius: .3rem; }
 /* a crossroad: a bold box, with a light line inside so it still shows around an X */
-.jk-strip i.cr { height: 1.5rem; border: 3px solid #1d1712; border-radius: .15rem; line-height: 1.12rem; box-shadow: inset 0 0 0 1px #fffdf6; } .jk-strip i.fin { width: 2.05rem; white-space: nowrap; } .jk-strip i.fin::after { content: '★'; font-size: .55rem; vertical-align: top; }
+.jk-strip i.cr { height: 1.5rem; border: 3px solid #1d1712; border-radius: .15rem; line-height: 1.12rem; box-shadow: inset 0 0 0 1px #fffdf6; } .jk-strip i.fin { flex-basis: 2.05rem; white-space: nowrap; } .jk-strip i.fin::after { content: '★'; font-size: .55rem; vertical-align: top; }
+/* the first-to-finish bonus: open, earned, or taken by someone else */
+.jk-strip u { flex: none; font: 700 .68rem/1.05rem system-ui, sans-serif; text-decoration: none; padding: 0 .16rem; border-radius: .25rem; border: 1px dashed #a08a5e; color: #7a6646; }
+.jk-strip u.won { background: var(--gold); border: 1px solid #8a5f00; color: #2b2118; } .jk-strip u.lost { opacity: .4; text-decoration: line-through; border-color: transparent; }
 .jk-strip i.gone { opacity: .3; } .jk-strip i.cr.gone { opacity: .42; } .jk-strip i.x { background: linear-gradient(45deg, transparent 44%, rgba(255,255,255,.9) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--c) 44%, rgba(255,255,255,.9) 44% 56%, var(--c) 56%); color: transparent; }
 
 #results { background: #fbf2da; color: var(--ink); border-radius: .6rem; padding: .8rem; margin-bottom: .7rem; }
