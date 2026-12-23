@@ -113,3 +113,14 @@ test('better computer players win more', () => {
     assert.ok(wins[2] > wins[1] && wins[1] > wins[0], `${cross}: ${wins}`);
   }
 });
+
+test('first to complete a journey earns 5: shared on the same white dice, too late afterwards, and optional', () => {
+  const start = (bonus) => { const S = E.newGame({ seed: 1, bonus, players: ['a', 'b', 'c'].map((name) => ({ name })) }); setDice(S, [2, 2], [1, 2, 1, 1]); return S; };
+  const S = start(true), thebes = at('assyria', 'thebes');
+  assert.equal(E.score(E.preview(S, S.players[1].sheet, thebes).sheet).total, 6); assert.equal(S.players[1].sheet.pos.assyria, -1);   // looking changes nothing
+  E.white(S, 1, thebes); E.white(S, 2, thebes); E.white(S, 0, null);
+  assert.deepEqual(S.awards, [{ k: 'assyria', who: [1, 2] }]);
+  E.color(S, thebes); assert.deepEqual(S.awards, []);                             // the roller gets there with a colored die: too late
+  assert.deepEqual(S.players.map((P) => E.score(P.sheet).first), [0, 5, 5]); assert.deepEqual(S.players.map((P) => E.score(P.sheet).total), [1, 6, 6]);
+  const N = start(false); E.white(N, 1, thebes); E.white(N, 0, null); E.white(N, 2, null); assert.equal(E.score(N.players[1].sheet).total, 1);
+});

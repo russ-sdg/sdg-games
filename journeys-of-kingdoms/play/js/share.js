@@ -42,15 +42,16 @@ export async function drawShareImage(canvas, S) {
   c.fillStyle = '#b99a5e'; c.fillRect(MX - 5, MY - 5, MW + 10, MH + 10);
   c.drawImage(base, vx, vy, vw, vh, MX, MY, MW, MH); c.drawImage(over, MX, MY, MW, MH);
 
-  const col = (j) => 500 + j * 118, FX = 1010, TX = W - MX - 20;
+  const col = (j) => (S.bonus ? 435 + j * 114 : 500 + j * 118), BX = 890, FX = 1000, TX = W - MX - 20;
   c.font = `700 22px ${SANS}`; c.textAlign = 'center';
   KEYS.forEach((k, j) => { c.fillStyle = KINGDOMS[k].color; c.beginPath(); c.roundRect ? c.roundRect(col(j) - 53, TY - 20, 106, 36, 8) : c.rect(col(j) - 53, TY - 20, 106, 36); c.fill(); c.fillStyle = '#fff'; c.fillText(KINGDOMS[k].name, col(j), TY + 6); });
-  c.fillStyle = '#ecdcbc'; c.fillText('Failures', FX, TY + 6); c.textAlign = 'right'; c.fillText('Total', TX, TY + 6);
+  c.fillStyle = '#ecdcbc'; if (S.bonus) c.fillText('First', BX, TY + 6); c.fillText('Failures', FX, TY + 6); c.textAlign = 'right'; c.fillText('Total', TX, TY + 6);
   st.forEach((r, n) => {
     const y = TY + 34 + n * RH, sheet = S.players[r.i].sheet;
     c.fillStyle = r.i === 0 ? 'rgba(240,185,58,.26)' : 'rgba(255,255,255,.08)'; c.fillRect(MX, y, MW, RH - 8);
     c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = `700 28px ${SANS}`; c.fillText(`${r.rank}.  ${r.i === 0 ? 'Me' : r.name}`, MX + 20, y + 34);
     c.textAlign = 'center'; c.font = `600 26px ${SANS}`; KEYS.forEach((k, j) => c.fillText(`${r.by[k]}${E.finished(sheet, k) ? ' ★' : ''}`, col(j), y + 34));
+    if (S.bonus) c.fillText(r.first ? `+${r.first}` : '0', BX, y + 34);
     c.fillText(String(r.fails || 0), FX, y + 34); c.textAlign = 'right'; c.fillStyle = '#f0b93a'; c.font = `700 32px ${SERIF}`; c.fillText(String(r.total), TX, y + 35);
   });
   c.textAlign = 'center'; c.fillStyle = '#ecdcbc'; c.font = `600 24px ${SANS}`; c.fillText('★ journey completed   ·   Play free at sdggames.fun/journeys-of-kingdoms/play', W / 2, H - 32);

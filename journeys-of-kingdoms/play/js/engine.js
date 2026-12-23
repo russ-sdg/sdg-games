@@ -3,7 +3,7 @@
 // A move is { k: kingdom, i: index along that journey }.
 import { KEYS, ROUTES, ON, isCrossroad, lastOf } from './board-data.js';
 
-export const FAIL_POINTS = 5, MAX_FAILS = 4;
+export const FAIL_POINTS = 5, MAX_FAILS = 4, FIRST_POINTS = 5;
 // Points for n marked spaces on a journey: 1, 3, 6, 10, 15, 21, 28, 36... (the design brief's table)
 export const points = (n) => (n * (n + 1)) / 2;
 
@@ -12,8 +12,8 @@ export function rngFrom(seed) {
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export const newSheet = () => ({ marks: {}, pos: Object.fromEntries(KEYS.map((k) => [k, -1])), fails: 0 });
-export const copySheet = (s) => ({ marks: { ...s.marks }, pos: { ...s.pos }, fails: s.fails });
+export const newSheet = () => ({ marks: {}, pos: Object.fromEntries(KEYS.map((k) => [k, -1])), first: {}, fails: 0 });
+export const copySheet = (s) => ({ marks: { ...s.marks }, pos: { ...s.pos }, first: { ...s.first }, fails: s.fails });
 
 // How crossroads work (the brief leaves this to playtesting):
 //   pass: moving past a crossroad marks it, not only landing on it.   pull: marking one advances the other journeys there.
@@ -23,8 +23,8 @@ export const CROSSROADS = {
   chain: { pass: true, pull: true, chain: true },       // the brief's rule, with a chain reaction
   land:  { pass: false, pull: true, chain: false },     // only a crossroad you land on is marked (the default, chosen after the first playtest)
 };
-export function newGame({ seed, players, first = 0, cross = 'land' }) {
-  return { seed, rolls: 0, cross, turn: first, first, phase: 'roll', dice: null, done: [], marked: false, over: false, endedBy: null,
+export function newGame({ seed, players, first = 0, cross = 'land', bonus = true }) {
+  return { seed, rolls: 0, cross, bonus, firsts: {}, awards: [], turn: first, first, phase: 'roll', dice: null, done: [], marked: false, over: false, endedBy: null,
     players: players.map((p) => ({ ...p, sheet: newSheet() })) };
 }
 
@@ -49,12 +49,27 @@ export function mark(sheet, { k, i }, cross = 'land') {
   return { marked, pulled: KEYS.filter((kk) => kk !== k && sheet.pos[kk] > before[kk]), finished: KEYS.filter((kk) => sheet.pos[kk] === lastOf(kk) && before[kk] < lastOf(kk)) };
 }
 
+// The first player to complete a journey earns FIRST_POINTS (setup option). Players who complete it on the same white dice all earn it;
+// a later finish, even with the colored die of the same roll, does not. S.firsts = { kingdom: [players] }; S.awards = the latest ones.
+export const firstOpen = (S, k) => S.bonus && !S.firsts[k];
+function award(S) {
+  S.awards = KEYS.filter((k) => firstOpen(S, k)).map((k) => ({ k, who: S.players.flatMap((P, p) => (finished(P.sheet, k) ? [p] : [])) })).filter((a) => a.who.length);
+  S.awards.forEach(({ k, who }) => { S.firsts[k] = who; who.forEach((p) => { S.players[p].sheet.first[k] = true; }); });
+}
+// What a move would do, without doing it: { sheet, result }, counting any first-to-finish bonus it would earn.
+export function preview(S, from, m) {
+  const sheet = copySheet(from), result = m ? mark(sheet, m, S.cross) : { marked: [], pulled: [], finished: [] };
+  result.finished.forEach((k) => { if (firstOpen(S, k)) sheet.first[k] = true; });
+  return { sheet, result };
+}
+
 export const finished = (sheet, k) => sheet.pos[k] === lastOf(k);
 export const allFinished = (sheet) => KEYS.every((k) => finished(sheet, k));
 export const count = (sheet, k) => ROUTES[k].filter((_, i) => isMarked(sheet, k, i)).length;
 export function score(sheet) {
   const by = Object.fromEntries(KEYS.map((k) => [k, points(count(sheet, k))]));
-  return { by, fails: -FAIL_POINTS * sheet.fails, total: KEYS.reduce((a, k) => a + by[k], 0) - FAIL_POINTS * sheet.fails };
+  const first = FIRST_POINTS * KEYS.filter((k) => sheet.first[k]).length, fails = -FAIL_POINTS * sheet.fails;
+  return { by, first, fails, total: KEYS.reduce((a, k) => a + by[k], 0) + first + fails };
 }
 
 // The space with number n on journey k, if it is still ahead on this sheet.
@@ -85,7 +100,7 @@ export function white(S, p, move) {
     r = mark(sheet, move, S.cross); if (p === S.turn) S.marked = true;
   }
   S.done.push(p);
-  if (S.done.length === S.players.length) S.phase = 'color';
+  if (S.done.length === S.players.length) { award(S); S.phase = 'color'; }
   return r;
 }
 
@@ -98,6 +113,7 @@ export function color(S, move) {
     if (!colorMoves(P.sheet, S.dice).some((m) => same(m, move))) throw new Error('not a legal colored move');
     r = mark(P.sheet, move, S.cross); S.marked = true;
   }
+  award(S);
   if (!S.marked) { P.sheet.fails++; failed = true; }
   const journeys = S.players.findIndex((q) => allFinished(q.sheet)), fails = S.players.findIndex((q) => q.sheet.fails >= MAX_FAILS);
   if (journeys >= 0 || fails >= 0) { S.over = true; S.phase = 'over'; S.endedBy = journeys >= 0 ? 'journeys' : 'fails'; S.endedWho = journeys >= 0 ? journeys : fails; }
