@@ -26,6 +26,9 @@
       blurb: 'A trick-taking game with a Biblical twist: your role from the gospels turns matching cards into grace cards.', facts: ['2\u20134 players', 'Ages 12+', '30\u201360 min'] },
     { slug: 'JfP', title: 'Journeys for Paul', tags: ['Board game'], art: 'jfp', artAlt: 'Journeys for Paul game art', price: '34.99', online: 'JfP/play/',
       blurb: 'Send three evangelists to the churches Paul planted.', facts: ['2–4 players', 'Ages 12+', '15–30 min'] },
+    // no product page yet, so the card goes straight to the online game; when there is one, make the slug 'journeys-of-kingdoms'
+    { slug: 'journeys-of-kingdoms/play', title: 'Journeys of Kingdoms', tags: ['Board game'], art: 'jok', artAlt: 'The four journeys of Journeys of Kingdoms crossing a map of the ancient Near East', price: 'Free', badge: 'Playtest version', online: 'journeys-of-kingdoms/play/',
+      blurb: 'Roll the dice to follow Egypt, Assyria, Babylon and Persia across the Old Testament world, through crossroads such as Jerusalem.', facts: ['2\u20135 players', 'Against the computer'] },
     { slug: 'JtJ', title: 'Journeys through Jerusalem', tags: ['Board game'], art: 'jtj', artAlt: 'Journeys through Jerusalem game art', price: '49.99', online: 'JtJ/play/', featured: true,
       blurb: 'Follow Biblical characters through Jesus’ final days in Jerusalem and complete their journeys to score.', facts: ['2–6 players', 'Ages 12+', '15–30 min'] },
     { slug: 'journeys-with-jesus', title: 'Journeys with Jesus', tags: ['Board game'], art: 'jwj', artAlt: 'Journeys with Jesus game art', price: '34.99', online: 'journeys-with-jesus/play/',
