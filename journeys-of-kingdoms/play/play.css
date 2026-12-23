@@ -1,0 +1,80 @@
+/* Journeys of Kingdoms: play online. A parchment atlas on a deep walnut table. */
+.jk { --gold: #f0b93a; --ink: #2b2118; --wood: #33241a; max-width: 1500px; margin: 0 auto; }
+[hidden] { display: none !important; }
+.jk-name { font: 700 1.5rem/1.1 Georgia, 'Times New Roman', serif; color: #17406f; }
+.jk-name em { color: #8a1c1c; font-size: 1.1rem; font-weight: 400; margin-left: .35rem; }
+.jk-rule { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .7rem; border: 1px solid #d9cba8; border-radius: .5rem; background: #fffdf6; margin-bottom: .45rem; cursor: pointer; }
+.jk-rule:has(input:checked) { border-color: #17406f; box-shadow: inset 0 0 0 1px #17406f; }
+.jk-rule input { margin-top: .3rem; flex: none; }
+.jk-rule small { display: block; color: #5b5044; }
+.jk-chip { display: inline-block; padding: 0 .4rem; border-radius: .3rem; background: var(--l); color: var(--c); border: 1px solid var(--b); font-size: .88em; white-space: nowrap; }
+
+#game { background: linear-gradient(165deg, #2a1d15, #4a3425); border-radius: .8rem; padding: .6rem; color: #f8efdd; touch-action: manipulation; }
+.jk-grid { display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) {
+  .jk-grid { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-areas: 'board panel' 'sheets panel' 'foot foot'; grid-template-rows: auto 1fr auto; }
+  .jk-boardbox { grid-area: board; } .jk-panel { grid-area: panel; } #sheets { grid-area: sheets; } .jk-foot { grid-area: foot; }
+}
+.jk-boardbox { border: 4px double #b99a5e; border-radius: .5rem; background: #f3e3bb; overflow: hidden; }
+#board svg { display: block; width: 100%; height: auto; }
+
+/* the map */
+.jk-lab { font: 700 11.5px/1 'Trebuchet MS', 'Gill Sans', system-ui, sans-serif; letter-spacing: .04em; fill: #2b2118; paint-order: stroke; stroke: #f7ebca; stroke-width: 3.5px; stroke-linejoin: round; }
+.jk-reg { font: 600 15px/1 Georgia, serif; letter-spacing: .12em; fill: #5a4528; paint-order: stroke; stroke: rgba(247,235,202,.7); stroke-width: 2px; }
+.jk-reg.mt { font: italic 13px/1 Georgia, serif; letter-spacing: .03em; }
+.jk-reg.rv { font: italic 11px/1 Georgia, serif; letter-spacing: .03em; fill: #2f6275; }
+.jk-num { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; text-anchor: middle; font-variant-numeric: lining-nums; }
+#board .gone { opacity: .32; }
+#board .can { cursor: pointer; outline: none; }
+.jk-shade { fill: #1b120b; opacity: .5; pointer-events: none; }
+#board .ring { fill: #fff; stroke: #fff; stroke-width: 3; }
+#board .glow { fill: none; stroke: #ffd21f; stroke-width: 6; animation: jk-pulse 1.2s ease-in-out infinite; }
+#board .can:focus-visible .glow, #board .can:hover .glow { stroke: #ff9d2e; animation: none; }
+#board .sel .glow { stroke: #ff6a00; stroke-width: 8; animation: none; }
+@keyframes jk-pulse { 50% { stroke-width: 13; opacity: .55; } }
+.jk-x { fill: none; stroke: #1d1712; stroke-width: 5.5; stroke-linecap: round; opacity: .86; pointer-events: none; }
+.jk-x.fresh { stroke: #7a0f7a; stroke-width: 7; }
+.jk-x.ghost { opacity: .38; stroke-dasharray: 6 8; }
+
+/* dice, choices, what happened */
+.jk-status { padding: .5rem .75rem; border-radius: .6rem; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.15); min-height: 4.4rem; }
+.jk-status.mine { border-color: var(--gold); background: rgba(240,185,58,.16); }
+.jk-status .big { font: 700 1.15rem/1.25 Georgia, serif; }
+.jk-status .sub { font-size: .88rem; color: #ecdcbc; }
+.jk-dice { display: flex; justify-content: center; gap: .4rem; margin: .7rem 0; }
+.jk-dice .gap { width: .4rem; }
+.jk-die { width: 2.55rem; height: 2.55rem; border-radius: .5rem; display: grid; grid-template-columns: repeat(3, 1fr); padding: .32rem; box-shadow: 0 3px 6px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.2); background: #fff; --pip: #222; }
+.jk-die i { border-radius: 50%; margin: .07rem; } .jk-die i.on { background: var(--pip); }
+.jk-die.egypt { background: #f2bf27; } .jk-die.assyria { background: #1f64b0; --pip: #fff; } .jk-die.babylon { background: #1f7a36; --pip: #fff; } .jk-die.persia { background: #a81f1f; --pip: #fff; }
+.jk-die.off { opacity: .42; }
+.tumble .jk-die { animation: jk-tumble .5s ease-out; }
+@keyframes jk-tumble { 0% { transform: translateY(-.9rem) rotate(-160deg); } 100% { transform: none; } }
+.jk-opts { display: grid; gap: .4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jk-opt { display: flex; align-items: center; gap: .45rem; text-align: left; border: 2px solid var(--b); background: var(--l); color: var(--c); border-radius: .55rem; padding: .3rem .5rem; min-height: 3rem; line-height: 1.1; }
+.jk-opt b { font: 700 1.5rem/1 Georgia, serif; min-width: 1.7rem; text-align: center; }
+.jk-opt span { flex: 1; min-width: 0; font-weight: 700; font-size: .9rem; } .jk-opt small { display: block; font-weight: 500; font-size: .74rem; }
+.jk-opt em { font: 700 .85rem/1 system-ui, sans-serif; }
+.jk-opt.sel, .jk-opt:focus-visible { outline: 3px solid #ff9d2e; outline-offset: 1px; }
+.jk-fx { font-size: .85rem; min-height: 2.6rem; margin: .5rem 0; color: #f3e6c9; }
+.jk-news { list-style: none; padding: .5rem .7rem; margin: .7rem 0 0; font-size: .84rem; background: rgba(0,0,0,.22); border-radius: .5rem; }
+.jk-news:empty { display: none; } .jk-news li + li { margin-top: .3rem; }
+.jk-log { max-height: 14rem; overflow-y: auto; padding-left: 1.1rem; font-size: .8rem; margin: .3rem 0 0; }
+.jk-log .roll { color: #d8c49a; list-style: none; margin-left: -1rem; padding-top: .3rem; } .jk-log .bad { color: #ffb3a6; } .jk-log .good { color: #a9e3b2; }
+
+/* everyone's sheets as strips */
+#sheets { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-content: start; }
+.jk-sheet { background: #fbf2da; color: var(--ink); border-radius: .55rem; padding: .4rem .5rem; border: 3px solid transparent; }
+.jk-sheet.turn { border-color: var(--gold); }
+.jk-sheet .hd { display: flex; align-items: center; gap: .5rem; font-weight: 700; margin-bottom: .25rem; } .jk-sheet .hd > span:first-child { flex: 1; } .jk-sheet .hd small { font-weight: 500; color: #7a6646; } .jk-sheet .hd > b { font: 700 1.3rem/1 Georgia, serif; min-width: 2rem; text-align: right; }
+.fails i { display: inline-block; width: .8rem; height: .8rem; border: 1.5px solid #8a1c1c; border-radius: .15rem; margin-left: .15rem; } .fails i.on { background: #8a1c1c; }
+.jk-strip { display: flex; align-items: center; gap: .15rem; padding: .1rem 0; }
+.jk-strip .nm { width: 3.6rem; font-size: .72rem; font-weight: 700; color: var(--c); } .jk-strip > b { margin-left: auto; font-size: .85rem; color: var(--c); }
+.jk-strip i { width: 1.5rem; height: 1.3rem; font: 700 .76rem/1.15rem Georgia, serif; text-align: center; border: 1.5px solid var(--b); background: var(--l); color: var(--c); border-radius: .3rem; }
+.jk-strip i.cr { border-color: #2b2118; } .jk-strip i.fin::after { content: '★'; font-size: .55rem; vertical-align: top; }
+.jk-strip i.gone { opacity: .3; } .jk-strip i.x { background: linear-gradient(45deg, transparent 44%, rgba(255,255,255,.9) 44% 56%, transparent 56%), linear-gradient(-45deg, var(--c) 44%, rgba(255,255,255,.9) 44% 56%, var(--c) 56%); color: transparent; }
+
+#results { background: #fbf2da; color: var(--ink); border-radius: .6rem; padding: .8rem; margin-bottom: .7rem; }
+#share-img { display: block; max-width: min(100%, 34rem); }
+#results table { white-space: nowrap; --bs-table-bg: transparent; margin-bottom: .6rem; } #results tr.me { font-weight: 700; } #results small { color: #7a6646; }
+@media (prefers-reduced-motion: reduce) { #board .glow, .tumble .jk-die { animation: none; } }
+@media (max-width: 480px) { .jk-lab { font-size: 13px; } .jk-die { width: 2.35rem; height: 2.35rem; } }
