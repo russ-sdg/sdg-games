@@ -14,7 +14,7 @@ ART = {                       # slug -> original file in assets/
     'jfp': 'JfP450-300.png', 'jtj': 'JtJ450-300.png', 'jwj': 'JwJ450-300.png', 'pk': 'PK450-300.png',
     'catacombs': 'Catacombs450-300.png', 'romanroad': 'RomanRoad450-300.png', '3x3': '3x3450-300.png',
     'tyndale': 'Tyndale450-300.png', 'wordwords': 'WordWords450-300.jpg',
-    'chronicles': 'Chronicles450-300.png',
+    'chronicles': 'Chronicles450-300.png', 'jok': 'JourneysOfKingdoms450-300.png',
     'sixdays': '6days/cards/day6-mankind-01-960.webp',
 }
 for slug, src in ART.items():

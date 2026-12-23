@@ -1,6 +1,6 @@
 # Journeys of Kingdoms: play online (playtest version)
 
-`index.html` is a free game against 1 to 4 computer players, served at `/journeys-of-kingdoms/play/`. It is not linked from the rest of the site yet.
+`index.html` is a free game against 1 to 4 computer players, served at `/journeys-of-kingdoms/play/`. It is listed on `games.html` and the home page (`js/games-data.js`); its card art comes from `../tools/build-card-art.mjs`.
 
 - `js/board-data.js` **the board**: every journey's numbers and places, where each space and label is drawn, and the rivers. Change it here and the rules, the computer players and the drawing all follow.
 - `js/engine.js` the rules as plain functions on JSON state. `js/ai.js` the computer players. `js/board.js` draws the board (SVG over the map). `js/share.js` the shareable result picture (your finished map and everyone's scores). `js/app.js` the page.
