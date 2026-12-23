@@ -5,6 +5,7 @@
 - `js/board-data.js` **the board**: every journey's numbers and places, where each space and label is drawn, and the rivers. Change it here and the rules, the computer players and the drawing all follow.
 - `js/engine.js` the rules as plain functions on JSON state. `js/ai.js` the computer players. `js/board.js` draws the board (SVG over the map). `js/share.js` the shareable result picture (your finished map and everyone's scores). `js/app.js` the page.
 - `assets/basemap.webp` the map alone, made by `tools/build-basemap.py`, which paints the routes, small labels and modern borders out of the draft in `../source/`. A clean map from the artist at 1248 x 832 can replace it directly.
+- **After changing any script or `play.css`, run `node tools/stamp.mjs`.** It gives them new addresses (`?v=<hash>`) in `index.html`. The live domain lets browsers keep scripts for 4 hours whatever `_headers` says, and a mix of old and new scripts breaks the game. `stamp.test.js` fails if you forget.
 - Tests: `node --test`. Balance: `node tools/sim.mjs 1000 sharp,steady,casual land` plays computer-only games and reports length, wins and points per journey.
 - `?seed=N` replays the same dice (you roll first), `?fast` removes the pauses, `?debug` exposes `window.jk`.
 
