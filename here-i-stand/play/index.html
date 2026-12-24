@@ -8,16 +8,17 @@
     <title>Play Here I Stand Online - SDG Games</title>
     <link rel="icon" type="image/x-icon" href="../../assets/favicon.ico" />
     <link href="../../css/styles.css" rel="stylesheet" />
-    <link href="play.css?v=61a7b3e3" rel="stylesheet" />
+    <link href="play.css?v=af7ff2e8" rel="stylesheet" />
     <script type="importmap">
     {
         "imports": {
-                "./js/ai.js": "./js/ai.js?v=61a7b3e3",
-                "./js/app.js": "./js/app.js?v=61a7b3e3",
-                "./js/cards-data.js": "./js/cards-data.js?v=61a7b3e3",
-                "./js/engine.js": "./js/engine.js?v=61a7b3e3",
-                "./js/share.js": "./js/share.js?v=61a7b3e3",
-                "./js/view.js": "./js/view.js?v=61a7b3e3"
+                "./js/ai.js": "./js/ai.js?v=af7ff2e8",
+                "./js/app.js": "./js/app.js?v=af7ff2e8",
+                "./js/cards-data.js": "./js/cards-data.js?v=af7ff2e8",
+                "./js/engine.js": "./js/engine.js?v=af7ff2e8",
+                "./js/share.js": "./js/share.js?v=af7ff2e8",
+                "./js/table.js": "./js/table.js?v=af7ff2e8",
+                "./js/view.js": "./js/view.js?v=af7ff2e8"
         }
     }
     </script>
@@ -38,11 +39,25 @@
                     <div class="card shadow-sm"><div class="card-body">
                         <h1 class="h3" id="setup-title">New game</h1>
                         <p>A flip-and-write game about the life of Martin Luther.</p>
-                        <div class="row g-3 mb-3">
+                        <div class="alert alert-success d-flex flex-wrap align-items-center gap-2" id="invite" hidden><span id="invite-text"></span><button type="button" class="btn btn-sm btn-success" id="invite-btn">Join the table</button></div>
+                        <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" id="resume" hidden><span id="resume-text"></span><button type="button" class="btn btn-sm btn-primary" id="resume-btn">Continue</button></div>
+                        <fieldset class="mb-3">
+                            <legend class="visually-hidden">How would you like to play?</legend>
+                            <label class="hs-mode"><input type="radio" name="mode" value="bots" checked /><span><b>On my own</b><small>Solo, or against computer players.</small></span></label>
+                            <label class="hs-mode"><input type="radio" name="mode" value="table" /><span><b>Same room, own phones</b><small>Everyone sees the same cards and keeps their own sheet. One person starts a table and shares the code. Any number of players, no sign-up.</small></span></label>
+                        </fieldset>
+                        <div class="row g-3 mb-3" id="bot-fields">
                             <div class="col-sm-6"><label class="form-label" for="bot-count">Computer players</label>
                                 <select class="form-select" id="bot-count"><option value="0">None (solo)</option><option value="1">1 opponent</option><option value="2">2 opponents</option><option value="3">3 opponents</option><option value="4">4 opponents</option><option value="5">5 opponents</option></select></div>
                             <div class="col-sm-6"><label class="form-label" for="bot-skill">How well do they play?</label>
                                 <select class="form-select" id="bot-skill"><option value="casual">Casual</option><option value="steady">Steady</option><option value="sharp">Sharp</option></select></div>
+                        </div>
+                        <div class="row g-3 mb-3" id="table-fields" hidden>
+                            <div class="col-sm-7"><label class="form-label" for="table-role">What would you like to do?</label>
+                                <select class="form-select" id="table-role"><option value="new" selected>Start a new table</option><option value="join">Join a table</option></select></div>
+                            <div class="col-sm-5" id="code-wrap" hidden><label class="form-label" for="table-code">Table code</label>
+                                <input class="form-control text-uppercase" id="table-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" /></div>
+                            <p class="small text-danger mb-0" id="table-msg" aria-live="polite"></p>
                         </div>
                         <button type="button" class="btn btn-primary btn-lg" id="start-btn">Start the game</button>
                     </div></div>
@@ -58,6 +73,8 @@
                             <li>Spaces with few elements are harder to fill, so the rows and columns that have them are worth more.</li>
                             <li>The game ends after the round in which someone fills all 16 spaces. Each empty space costs <b>2 points</b>. The highest score wins; a tie goes to the player with more &ldquo;first&rdquo; bonuses.</li>
                         </ol>
+                        <h3 class="h6">Same room, own phones</h3>
+                        <p>Everyone flips at the same time, on their own phone. Say it out loud when you finish a row or column, so the others can tap that bonus on their sheets to cross out the larger number. When someone fills their sheet, everyone finishes the round and compares scores.</p>
                         <p class="mb-0">Playing solo, you have 17 rounds. Tap any name on the sheet to read its card.</p>
                     </div></div>
                 </div>
@@ -71,6 +88,7 @@
                 <p id="result-why"></p>
                 <div class="table-responsive"><table class="table table-sm align-middle" id="result-table"></table></div>
                 <button type="button" class="btn btn-primary" id="again-btn">Play again</button>
+                <button type="button" class="btn btn-outline-secondary" id="back-btn" hidden>Back to the game</button>
                 <h3 class="h6 mt-3">Share your result</h3>
                 <div class="d-flex flex-wrap gap-2 my-2">
                     <button type="button" class="btn btn-primary btn-sm" id="share-native" hidden>Share&hellip;</button>
@@ -82,6 +100,7 @@
             </div>
             <div class="hs-grid">
                 <div>
+                    <div id="table-bar" class="hs-table" hidden></div>
                     <p id="round"></p>
                     <div id="status" class="hs-status" aria-live="polite"></div>
                     <div id="tray"></div>
@@ -89,6 +108,7 @@
                 </div>
                 <div class="hs-mysheet">
                     <div id="sheet"></div>
+                    <p id="table-help" class="hs-help" hidden>Tap a bonus when another player finishes that row or column.</p>
                     <p id="sum"></p>
                     <button type="button" class="btn btn-sm btn-outline-light" id="quit-btn">Leave this game</button>
                 </div>
@@ -96,13 +116,13 @@
             </div>
         </section>
         <dialog id="look" aria-label="Card"><div id="look-body"></div><form method="dialog"><button class="btn btn-light">Close</button></form></dialog>
-        <p class="small text-muted text-center mt-4 mb-0">Here I Stand online &middot; version <span id="build">61a7b3e3</span></p>
+        <p class="small text-muted text-center mt-4 mb-0">Here I Stand online &middot; version <span id="build">af7ff2e8</span></p>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
     <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
     <script src="../../js/scripts.js"></script>
-    <script type="module" src="js/app.js?v=61a7b3e3"></script>
+    <script type="module" src="js/app.js?v=af7ff2e8"></script>
 <!-- Default Statcounter code for SDG Games
 https://sdggames.fun -->
 <script type="text/javascript">

@@ -1,6 +1,8 @@
 # Here I Stand: play online (prototype)
 
-A flip-and-write game on the life of Martin Luther, for one person alone or with up to five computer players. Not linked from the rest of the site yet.
+A flip-and-write game on the life of Martin Luther, for one person alone, with up to five computer players, or in the same room with everyone on their own phone. Not linked from the rest of the site yet.
+
+**Same room, own phones** (`js/table.js`) has no server: the 4-letter table code is the shuffle, so every phone deals the same cards. Changing the card list changes the deal, so everyone at a table needs the same version of the page.
 
 - `js/cards-data.js`: the 64 cards, the period colors and the bonus points. Most changes happen here.
 - `js/engine.js`: the rules (`EMPTY_POINTS`, `SOLO_ROUNDS`). `js/ai.js`: the computer players. `js/view.js`, `js/app.js`: the page. `js/share.js`: the result picture.

@@ -47,6 +47,7 @@ export function resolve(S, picks) {
   });
   finished.forEach((f) => { S.done[f.line] = true; });
   S.discard.push(...S.tray); S.phase = 'flip'; S.last = { picks: [...picks], finished };
+  if (S.table) return S.last;                              // same room, own phones: the players say when it is over
   if (S.players.some((P) => empties(P.sheet) === 0)) { S.over = true; S.endedBy = 'complete'; }
   else if (S.players.length === 1 && S.round >= SOLO_ROUNDS) { S.over = true; S.endedBy = 'rounds'; }
   if (S.over) S.phase = 'over';
