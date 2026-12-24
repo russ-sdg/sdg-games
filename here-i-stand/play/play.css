@@ -50,7 +50,7 @@
 .bon i.gone { text-decoration: line-through; opacity: .45; } .bon i.circ { border-color: #b02a1c; color: #b02a1c; background: #fff; }
 .bon.got i:not(.circ) { opacity: .35; }
 #sum { text-align: right; font-size: .92rem; margin: .4rem .2rem; color: #e8dcc4; } .tot { font: 700 1.35rem/1 Georgia, serif; color: var(--gold); }
-@media (max-width: 640px) { .hs-sheet { padding: .2rem; } .heads, .cells, .feet { grid-template-columns: repeat(4, minmax(0, 1fr)) 1.85rem; gap: 2px; } .heads span { font-size: .78rem; } .el { font-size: .67rem; border-width: 1.5px; } .bon i { width: 1.6rem; height: 1.6rem; } }
+@media (max-width: 640px) { .hs-sheet { padding: .2rem; } .heads, .cells, .feet { grid-template-columns: repeat(4, minmax(0, 1fr)) 1.85rem; gap: 2px; } .heads span { font-size: .78rem; } .el { font-size: .67rem; border-width: 1.5px; } .el.circ { font-size: .61rem; letter-spacing: -.02em; padding: .22rem 0; } .bon i { width: 1.6rem; height: 1.6rem; } }
 
 /* everyone else */
 #rivals { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); align-content: start; }
@@ -62,3 +62,4 @@
 #share-img { display: block; max-width: min(100%, 34rem); }
 #look { border: 0; padding: 0; background: none; width: min(21rem, 92vw); } #look::backdrop { background: rgba(20,12,8,.7); } #look .btn { width: 100%; margin-top: .5rem; }
 @media (prefers-reduced-motion: reduce) { .el.fresh { animation: none; } }
+@media (max-width: 480px) { #results { padding: .6rem; } #results table { font-size: .78rem; } #results th, #results td { padding: .3rem .15rem; } }
