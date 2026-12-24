@@ -61,7 +61,7 @@ function render() {
   $('status').innerHTML = `<div class="big">${big}</div><div class="sub">${sub}</div>`;
   $('tray').innerHTML = S.tray.map((id) => {
     const can = E.canTake(me, id), who = S.last ? S.players.filter((_, p) => S.last.picks[p] === id).map((P) => P.name) : [];
-    const foot = who.length ? `<span class="who">Collected by ${list(who.map((n) => (n === 'You' ? 'you' : n)))}</span>` : choosing && !can ? '<span class="who no">You have this space</span>' : '';
+    const foot = who.length ? `<span class="who">Collected by ${list(who.map((n) => (n === 'You' ? 'you' : n)))}</span>` : choosing && !can ? '<span class="who no">You have this space</span>' : '<span class="who">&nbsp;</span>';      // the line is always there, so cards never change size
     return cardHtml(id, { tag: 'button', cls: choosing ? (can ? (sel === id ? 'sel' : '') : 'off') : (S.last.picks[ME] === id ? 'mine' : 'past'), attrs: `type="button" data-card="${id}" aria-pressed="${sel === id}"${choosing && can ? '' : ' disabled'}`, foot });
   }).join('');
   $('acts').innerHTML = choosing
