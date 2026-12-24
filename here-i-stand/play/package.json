@@ -1,0 +1,6 @@
+{
+  "name": "here-i-stand-play",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

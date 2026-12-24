@@ -89,3 +89,6 @@
 
 /journeys-of-kingdoms/play/*
   Cache-Control: no-cache
+
+/here-i-stand/play/*
+  Cache-Control: no-cache
