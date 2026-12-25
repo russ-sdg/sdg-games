@@ -21,7 +21,8 @@ export function cardHtml(id, { tag = 'div', cls = '', attrs = '', foot = '' } = 
 function bonus(S, sheet, l) {
   const L = LINES[l], how = sheet.bonus[l], gone = S.done[l] && how !== 'first';
   const say = how ? `${L.name} complete: ${L[how]} points` : `${L.name}: ${gone ? `${L.later} points, the first bonus is taken` : `${L.first} points if first, ${L.later} after that`}`;
-  return `<span class="bon${how ? ' got' : ''}" title="${say}"><i class="${how === 'first' ? 'circ' : ''}${gone ? ' gone' : ''}">${L.first}</i><i class="${how === 'later' ? 'circ' : ''}">${L.later}</i><span class="visually-hidden">${say}</span></span>`;
+  const tag = S.table && !S.over ? 'button' : 'span';           // at a shared table you can tap a bonus to change it
+  return `<${tag}${tag === 'button' ? ` type="button" data-line="${l}"` : ''} class="bon${how ? ' got' : ''}" title="${say}"><i class="${how === 'first' ? 'circ' : ''}${gone ? ' gone' : ''}">${L.first}</i><i class="${how === 'later' ? 'circ' : ''}">${L.later}</i><span class="visually-hidden">${say}</span></${tag}>`;
 }
 export function sheetHtml(S, p, { sel = null, choosing = false } = {}) {
   const sheet = S.players[p].sheet, tray = S.phase === 'flip' && !S.last ? [] : S.tray;

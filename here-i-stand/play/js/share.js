@@ -8,6 +8,7 @@ const points = (n) => `${n} point${Math.abs(n) === 1 ? '' : 's'}`;
 const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
 export function headline(S) {
   const st = E.standings(S), me = st.find((r) => r.i === 0), tied = st.filter((r) => r.rank === me.rank).length > 1;
+  if (S.table) return `I scored ${points(me.total)}.`;
   if (st.length === 1) return `I scored ${points(me.total)}, playing solo.`;
   if (me.rank === 1) return tied ? `I shared the win with ${points(me.total)}!` : `I won with ${points(me.total)}!`;
   return `I scored ${points(me.total)} and ${tied ? 'tied for' : 'finished'} ${ORD[me.rank]} of ${st.length}.`;
