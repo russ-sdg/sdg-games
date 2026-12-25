@@ -11,17 +11,17 @@ const fill = (S, p, spaces) => spaces.forEach((s) => { S.players[p].sheet.got[s]
 const at = (space, i = 0) => inSpace(space)[i];
 const deal = (S, ...cards) => { S.tray = cards; S.phase = 'pick'; };
 
-test('64 different cards, two to six for each of the 16 spaces, short enough for a card', () => {
-  assert.equal(CARDS.length, 64); assert.equal(new Set(CARDS.map((c) => c.name)).size, 64);
-  for (let s = 0; s < 16; s++) assert.ok(inSpace(s).length >= 2 && inSpace(s).length <= 6);
+test('54 different cards, two to five for each of the 16 spaces, short enough for a card', () => {
+  assert.equal(CARDS.length, 54); assert.equal(new Set(CARDS.map((c) => c.name)).size, 54);
+  for (let s = 0; s < 16; s++) assert.ok(inSpace(s).length >= 2 && inSpace(s).length <= 5);
   for (let s = 0; s < 16; s++) inSpace(s).forEach((id) => assert.equal(CARDS[id].space, s));
   CARDS.forEach((c) => assert.ok(c.when && c.text.length > 40 && c.text.length <= 170, `${c.name}: ${c.text.length}`));
 });
 test('a flip shows three cards; every card is seen before any comes back', () => {
   const S = game(2), seen = new Set();
-  for (let i = 0; i < 21; i++) { E.flip(S).forEach((c) => seen.add(c)); E.resolve(S, [null, null]); }
-  assert.equal(seen.size, 63);
-  const T = game(2); for (let i = 0; i < 40; i++) { assert.equal(new Set(E.flip(T)).size, 3); E.resolve(T, [null, null]); assert.equal(T.deck.length + T.discard.length, 64); }
+  for (let i = 0; i < 18; i++) { E.flip(S).forEach((c) => seen.add(c)); E.resolve(S, [null, null]); }
+  assert.equal(seen.size, 54);
+  const T = game(2); for (let i = 0; i < 40; i++) { assert.equal(new Set(E.flip(T)).size, 3); E.resolve(T, [null, null]); assert.equal(T.deck.length + T.discard.length, 54); }
 });
 test('one element fills a space; a second in the same space, or a card not flipped, is refused', () => {
   const S = game(2); deal(S, at(0), at(0, 1), at(5)); E.resolve(S, [at(0), at(0)]);
@@ -47,7 +47,7 @@ test('Justification by Faith is in the deck, and rows or columns with scarcer sp
   const hard = (L) => L.spaces.reduce((a, s) => a + 1 / inSpace(s).length, 0);
   for (const g of [E.LINES.slice(0, 4), E.LINES.slice(4)]) for (const a of g) for (const b of g) if (hard(a) > hard(b) + 0.1) assert.ok(a.first > b.first, `${a.name} should beat ${b.name}`);
 });
-test('solo stops after 17 rounds', () => { const S = game(1); while (!S.over) { E.flip(S); E.resolve(S, [null]); } assert.equal(S.round, 17); assert.equal(E.score(S.players[0].sheet).total, -32); });
+test('solo stops after 16 rounds', () => { const S = game(1); while (!S.over) { E.flip(S); E.resolve(S, [null]); } assert.equal(S.round, 16); assert.equal(E.score(S.players[0].sheet).total, -32); });
 test('computer players finish whole games legally, and prefer finishing a line', () => {
   for (let g = 1; g <= 60; g++) { const S = game(4, g), lv = ['casual', 'steady', 'sharp', 'sharp']; while (!S.over) { E.flip(S); E.resolve(S, lv.map((l, p) => pick(S, p, l))); assert.ok(S.round < 100); } assert.ok(E.empties(S.players[0].sheet) === 0 || S.players.some((P) => E.empties(P.sheet) === 0)); }
   const S = game(2); fill(S, 0, [0, 1, 2]); deal(S, at(3), at(10), at(15)); assert.ok(value(S, 0, at(3)) > value(S, 0, at(10)));

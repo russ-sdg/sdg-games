@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id), params = new URLSearchParams(loca
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 let S = null, sel = null, picks = [], game = 0, undo = null;
-const TABLE = 'sdg-hereistand-table-1';                 // the table in progress, kept so a locked or reloaded phone can carry on
+const TABLE = 'sdg-hereistand-table-2';                 // the table in progress, kept so a locked or reloaded phone can carry on
 let prefs = { bots: 2, skill: 'steady' };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS)) }; } catch (e) { /* no saved choices */ }
 
