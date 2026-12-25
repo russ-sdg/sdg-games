@@ -1,7 +1,7 @@
 // Here I Stand: the rules, as plain functions on a plain state object (no page, no network). Every player uses the same three cards each round.
 import { PERIODS, CATEGORIES, CARDS, SPACES } from './cards-data.js';
 
-export const FLIP = 3, EMPTY_POINTS = 2, SOLO_ROUNDS = 17;
+export const FLIP = 3, EMPTY_POINTS = 2, SOLO_ROUNDS = 16;
 // The eight lines that earn a bonus: rows (periods) 0-3, then columns (categories) 4-7.
 export const LINES = [
   ...PERIODS.map((p, r) => ({ ...p, kind: 'period', spaces: [0, 1, 2, 3].map((c) => r * 4 + c) })),
