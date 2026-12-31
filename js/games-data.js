@@ -22,6 +22,9 @@
       blurb: 'A take-that and give-that card game: be the first to collect all nine fruit of Galatians 5:22-23.', facts: ['Up to 4 players', 'Ages 12+', '15\u201330 min'] },
     { slug: 'fruity', title: 'Fruity', tags: ['Card game'], art: 'fruity', artAlt: 'A grid of fruit symbols', price: '12.99', online: 'fruity/play/',
       blurb: 'A simple set-collecting card game that teaches pattern matching and the fruit of the Spirit.', facts: ['2–6 players', '5–10 min'] },
+    // no product page yet, so the card goes straight to the online game; when there is one, make the slug 'here-i-stand'
+    { slug: 'here-i-stand/play', title: 'Here I Stand', tags: ['Flip-and-write'], art: 'hereistand', artAlt: 'Three cards from Here I Stand: The Thunderstorm, Ninety-Five Theses and Wartburg Castle', price: 'Free', badge: 'Playtest version', online: 'here-i-stand/play/',
+      blurb: 'Collect the people, places, events and ideas of Martin Luther\u2019s life, from student to reformer.', facts: ['1+ players', '54 cards'] },
     { slug: 'illuminate', title: 'Illuminate', tags: ['Card game'], art: 'illuminate', artAlt: 'The four gospel writers’ symbols in coloured circles', price: '19.99', online: 'illuminate/play/',
       blurb: 'A trick-taking game with a Biblical twist: your role from the gospels turns matching cards into grace cards.', facts: ['2\u20134 players', 'Ages 12+', '30\u201360 min'] },
     { slug: 'JfP', title: 'Journeys for Paul', tags: ['Board game'], art: 'jfp', artAlt: 'Journeys for Paul game art', price: '34.99', online: 'JfP/play/',
