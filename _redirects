@@ -5,3 +5,4 @@
 /category/* https://blog.sdggames.fun/category/:splat 301
 /tag/* https://blog.sdggames.fun/tag/:splat 301
 /roman-catacombs/scorepad.html /roman-catacombs/play/ 301
+/here-i-stand/* /captive-to-the-word/:splat 301

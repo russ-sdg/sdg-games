@@ -1,4 +1,4 @@
-// Here I Stand, same room with your own phones. There is no server: the table code is the shuffle, so every phone with the same code
+// Captive to the Word, same room with your own phones. There is no server: the table code is the shuffle, so every phone with the same code
 // deals the same cards. Each phone keeps only its owner's sheet; players say out loud when they finish a row or column.
 import * as E from './engine.js';
 

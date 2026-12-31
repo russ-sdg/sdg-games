@@ -1,4 +1,4 @@
-/* Here I Stand: play online. Dark ink and parchment; each time period has its own color. */
+/* Captive to the Word: play online. Dark ink and parchment; each time period has its own color. */
 .hs { --ink: #231a14; --gold: #e9c46a; --paper: #fdf8ec; max-width: 1360px; margin: 0 auto; }
 [hidden] { display: none !important; }
 .hs-name { font: 700 1.6rem/1 Georgia, serif; color: var(--ink); }
@@ -72,3 +72,4 @@
 .claim { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; } .claim span { flex: 1 0 100%; }
 button.bon { border: 0; background: none; color: inherit; padding: .15rem 0; border-radius: .4rem; cursor: pointer; } button.bon:hover { background: rgba(0,0,0,.07); } button.bon:focus-visible { outline: 3px solid #1769d1; }
 .hs-help { margin: .4rem .2rem 0; font-size: .82rem; color: #d3c5ab; } #acts .btn-link { flex: 1 0 100%; color: #e8dcc4; }
+.hs-name em { font-size: 1rem; font-weight: 400; color: #6b4a2c; margin-left: .3rem; white-space: nowrap; }

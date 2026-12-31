@@ -1,4 +1,4 @@
-// Here I Stand: the rules, as plain functions on a plain state object (no page, no network). Every player uses the same three cards each round.
+// Captive to the Word: the rules, as plain functions on a plain state object (no page, no network). Every player uses the same three cards each round.
 import { PERIODS, CATEGORIES, CARDS, SPACES } from './cards-data.js';
 
 export const FLIP = 3, EMPTY_POINTS = 2, SOLO_ROUNDS = 16;

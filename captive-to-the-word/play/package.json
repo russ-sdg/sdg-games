@@ -1,5 +1,5 @@
 {
-  "name": "here-i-stand-play",
+  "name": "captive-to-the-word-play",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test" }
