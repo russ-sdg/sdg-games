@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { PERIODS, CATEGORIES, CARDS } from './cards-data.js';
 
-export const SHARE_URL = 'https://sdggames.fun/here-i-stand/play/';
+export const SHARE_URL = 'https://sdggames.fun/captive-to-the-word/play/';
 const SERIF = 'Georgia, "Times New Roman", serif';
 const points = (n) => `${n} point${Math.abs(n) === 1 ? '' : 's'}`;
 const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
@@ -13,7 +13,7 @@ export function headline(S) {
   if (me.rank === 1) return tied ? `I shared the win with ${points(me.total)}!` : `I won with ${points(me.total)}!`;
   return `I scored ${points(me.total)} and ${tied ? 'tied for' : 'finished'} ${ORD[me.rank]} of ${st.length}.`;
 }
-export const shareMessage = (S) => `${headline(S)} Here I Stand, a flip-and-write game about the life of Martin Luther. ${SHARE_URL}`;
+export const shareMessage = (S) => `${headline(S)} Captive to the Word, a flip-and-write game about the life of Martin Luther. ${SHARE_URL}`;
 export const nativeShareData = (file, S) => ({ files: [file], text: shareMessage(S) });       // the link is in the text only, so it is not pasted twice
 
 function wrap(c, text, w) { const out = []; let line = ''; text.split(' ').forEach((t) => { if (line && c.measureText(`${line} ${t}`).width > w) { out.push(line); line = t; } else line = line ? `${line} ${t}` : t; }); return [...out, line]; }
@@ -22,7 +22,8 @@ export function drawShareImage(canvas, S) {
   canvas.width = W; canvas.height = H;
   const c = canvas.getContext('2d');
   c.fillStyle = '#231a14'; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#e9c46a'; c.font = `700 58px ${SERIF}`; c.fillText('Here I Stand', M, 82);
+  c.fillStyle = '#e9c46a'; c.font = `700 58px ${SERIF}`; c.fillText('Captive to the Word', M, 82);
+  c.textAlign = 'right'; c.fillStyle = '#e8dcc4'; c.font = `italic 28px ${SERIF}`; c.fillText('The Life of Martin Luther', W - M, 80); c.textAlign = 'left';
   c.fillStyle = '#fff'; c.font = `700 34px ${SERIF}`; c.fillText(headline(S), M, 140);
   c.textAlign = 'center'; c.font = `700 24px ${SERIF}`; c.fillStyle = '#e8dcc4'; CATEGORIES.forEach((k, i) => c.fillText(k.name, X + CW * (i + .5), Y - 18));
   const bon = (l, x, y) => { const h = sheet.bonus[l]; c.fillStyle = h ? '#e9c46a' : '#8d7f6c'; c.font = `700 30px ${SERIF}`; c.fillText(h ? `+${E.LINES[l][h]}` : '–', x, y); };
@@ -38,7 +39,7 @@ export function drawShareImage(canvas, S) {
   });
   CATEGORIES.forEach((_, i) => bon(4 + i, X + CW * (i + .5), Y + 4 * RH + 32));
   st.forEach((r, n) => { const y = SY + n * 50; c.fillStyle = r.i === 0 ? '#5a4630' : '#33271e'; c.fillRect(M, y, W - 2 * M, 44); c.fillStyle = '#fff'; c.font = `700 25px ${SERIF}`; c.textAlign = 'left'; c.fillText(`${r.rank}.  ${r.i === 0 ? 'Me' : r.name}`, M + 18, y + 31); c.textAlign = 'right'; c.fillStyle = '#e9c46a'; c.fillText(String(r.total), W - M - 18, y + 31); });
-  c.textAlign = 'center'; c.fillStyle = '#e8dcc4'; c.font = `22px ${SERIF}`; c.fillText('Play free at sdggames.fun/here-i-stand/play', W / 2, H - 26);
+  c.textAlign = 'center'; c.fillStyle = '#e8dcc4'; c.font = `22px ${SERIF}`; c.fillText('Play free at sdggames.fun/captive-to-the-word/play', W / 2, H - 26);
   return canvas;
 }
 export const canvasToBlob = (canvas) => new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('could not draw the picture'))), 'image/png'));

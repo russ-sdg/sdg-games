@@ -1,4 +1,4 @@
-// Here I Stand: the computer players. Each looks at the three cards, its own sheet, everyone's progress and which cards are still to come
+// Captive to the Word: the computer players. Each looks at the three cards, its own sheet, everyone's progress and which cards are still to come
 // (anyone at the table could count those), and values each space it could fill.
 import { CARDS } from './cards-data.js';
 import { LINES, EMPTY_POINTS, linesOf, options } from './engine.js';

@@ -1,4 +1,4 @@
-// Here I Stand: the HTML for cards, the score sheet and the category icons.
+// Captive to the Word: the HTML for cards, the score sheet and the category icons.
 import { PERIODS, CATEGORIES, CARDS, inSpace } from './cards-data.js';
 import { LINES, canTake, complete } from './engine.js';
 

@@ -1,4 +1,4 @@
-// Here I Stand: the four periods, the four categories and the 54 cards. The 16 spaces hold from two to five elements each.
+// Captive to the Word: the four periods, the four categories and the 54 cards. The 16 spaces hold from two to five elements each.
 // To change a card, edit its line: [name on the card and score sheet, date, a little about it].
 // You can add or remove lines: the sheet and deck follow. Then run tools/sim.mjs, which shows how hard each row and column has become.
 // `first` / `later` are the bonus points for completing that row or column first / after someone else.

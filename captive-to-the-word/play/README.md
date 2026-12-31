@@ -1,4 +1,6 @@
-# Here I Stand: play online (prototype)
+# Captive to the Word: play online (prototype)
+
+Subtitle: The Life of Martin Luther. It was called "Here I Stand" until it turned out that GMT Games sells a Reformation game of that name; `/here-i-stand/` links are forwarded in `_redirects`. (Settings saved on players' devices still use the old name in their keys, so nothing is lost.)
 
 A flip-and-write game on the life of Martin Luther, for one person alone, with up to five computer players, or in the same room with everyone on their own phone. Listed on `games.html` and the home page (`js/games-data.js`); its card art comes from `../tools/build-card-art.mjs`.
 

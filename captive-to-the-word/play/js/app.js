@@ -1,4 +1,4 @@
-// Here I Stand: play online alone or against up to 5 computer players. You are player 0. The rules are in engine.js.
+// Captive to the Word: play online alone or against up to 5 computer players. You are player 0. The rules are in engine.js.
 import * as E from './engine.js';
 import * as AI from './ai.js';
 import * as T from './table.js';
@@ -58,7 +58,7 @@ function setup() {
 }
 const inviteUrl = () => `${SHARE_URL}?table=${T.codeOf(S.seed)}`;
 async function invite() {
-  const text = `Join my Here I Stand table (code ${T.codeOf(S.seed)}): ${inviteUrl()}`, say = (t) => { const el = $('invite-msg'); if (el) el.textContent = t; };
+  const text = `Join my Captive to the Word table (code ${T.codeOf(S.seed)}): ${inviteUrl()}`, say = (t) => { const el = $('invite-msg'); if (el) el.textContent = t; };
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(inviteUrl()); say('Link copied.'); } catch (e) { say(inviteUrl()); }
 }
@@ -167,8 +167,8 @@ async function mountShare(snap) {
     if (tok !== game) return;
     if (im.src) URL.revokeObjectURL(im.src);
     im.src = URL.createObjectURL(blob); im.hidden = false; if (framed) msg.textContent = 'To keep the picture, press and hold it (or right-click) and choose Save or Copy.';
-    dl.disabled = false; dl.onclick = () => { const a = document.createElement('a'); a.href = im.src; a.download = 'here-i-stand.png'; a.click(); };
-    const file = new File([blob], 'here-i-stand.png', { type: 'image/png' });
+    dl.disabled = false; dl.onclick = () => { const a = document.createElement('a'); a.href = im.src; a.download = 'captive-to-the-word.png'; a.click(); };
+    const file = new File([blob], 'captive-to-the-word.png', { type: 'image/png' });
     nat.hidden = framed || !(navigator.canShare && navigator.canShare({ files: [file] }));
     nat.onclick = async () => { try { await navigator.share(nativeShareData(file, snap)); } catch (e) { /* cancelled */ } };
   } catch (e) { msg.textContent = 'The picture could not be drawn, but you can still copy the text.'; }
